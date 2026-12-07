@@ -1,0 +1,3828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1D1E22" />
+  <title>SisCAMV — Sistema de Controle de Avarias e Manutenções de Viaturas • 20º BPM / PMPR</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            paleta: {
+              grafite: '#5D5E60',
+              chumbo: '#444549',
+              carvao: '#1D1E22',
+              ouro: '#E0A80B',
+              amarelo: '#FFE600',
+              cinzaClaro: '#E8E9EC',
+              superficie: '#F2F3F5',
+              borda: '#D5D6DA'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F2F3F5;
+      background-image:
+        linear-gradient(135deg, rgba(232, 233, 236, 0.78) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(213, 214, 218, 0.55) 25%, transparent 25%),
+        linear-gradient(45deg, rgba(213, 214, 218, 0.55) 25%, transparent 25%),
+        linear-gradient(315deg, rgba(232, 233, 236, 0.78) 25%, #F2F3F5 25%);
+      background-position: 36px 0, 36px 0, 0 0, 0 0;
+      background-size: 72px 72px;
+      color: #1D1E22;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Faixa geométrica superior */
+    .geom-header-strip {
+      position: relative;
+      background: linear-gradient(90deg, #5D5E60 0%, #5D5E60 44%, #E0A80B 50%, #F5C400 78%, #FFE600 100%);
+      overflow: hidden;
+    }
+
+    .geom-header-strip::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 43.2%, #444549 43.2%, #444549 44.6%, transparent 44.6%);
+      pointer-events: none;
+    }
+
+    .geom-sub-bar {
+      position: relative;
+      background: linear-gradient(90deg, #444549 0%, #444549 47%, #1D1E22 47%, #1D1E22 50%, #E8E9EC 50%, #F2F3F5 100%);
+      border-bottom: 1px solid #D5D6DA;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+
+    /* Impressão / Salvar PDF do Relatório Oficial */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #1D1E22 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .no-print,
+      header,
+      footer,
+      #toast-box,
+      #camera-modal,
+      #lightbox-modal,
+      #protocol-modal,
+      #user-request-modal,
+      #solve-avaria-modal {
+        display: none !important;
+      }
+
+      #detail-modal {
+        position: static !important;
+        display: block !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      #detail-modal > div {
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #1D1E22 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      #print-area img {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .print-avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="text-[#1D1E22] antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== CABEÇALHO INSTITUCIONAL ==================== -->
+  <header class="sticky top-0 z-40 shadow-lg no-print">
+    <!-- Faixa Superior Geométrica -->
+    <div class="geom-header-strip text-white">
+      <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <!-- Identificação SisCAMV -->
+          <div class="flex items-center gap-3">
+            <div class="w-1.5 h-11 rounded-full bg-[#FFE600] shrink-0"></div>
+            <div class="leading-tight">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs sm:text-sm font-black uppercase tracking-wider text-[#FFE600]">
+                  SisCAMV • 20º Batalhão
+                </span>
+                <span id="connection-badge" class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#1D1E22]/85 text-[#FFE600] border border-[#FFE600]/40">
+                  <span class="w-2 h-2 rounded-full bg-[#FFE600] animate-pulse"></span>
+                  Inicializando...
+                </span>
+                <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#1D1E22]/75 text-white border border-white/25">
+                  Idealizado e criado por Cabo QP PM Antonio
+                </span>
+              </div>
+              <h1 class="text-base sm:text-xl font-black tracking-tight text-white">
+                Sistema de Controle de Avarias e Manutenções de Viaturas • PMPR
+              </h1>
+            </div>
+          </div>
+
+          <!-- Abas de Navegação -->
+          <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+            <button id="btn-nav-form" type="button" onclick="window.switchMainView('form')"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-[#FFE600] text-[#1D1E22] border border-[#E0A80B] shadow transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+              </svg>
+              Formulário SisCAMV
+            </button>
+
+            <button id="btn-nav-manager" type="button" onclick="window.switchMainView('manager')"
+              class="relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-[#1D1E22] hover:bg-[#444549] text-white border border-[#D5D6DA]/40 transition">
+              <svg class="w-4 h-4 shrink-0 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              <span>Painel do Gestor</span>
+              <span id="nav-avaria-badge" class="hidden -top-2 -right-2 absolute sm:static sm:ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white border border-[#FFE600] animate-pulse">
+                0 Avaria
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Faixa Inferior Geométrica (Chumbo / Carvão / Cinza Claro) -->
+    <div class="geom-sub-bar px-3 sm:px-6 py-1.5">
+      <div class="max-w-7xl mx-auto flex items-center justify-between text-[10px] sm:text-[11px] font-bold tracking-wide">
+        <span class="text-[#E8E9EC]">SisCAMV • 20º Batalhão • Controle Operacional de Viaturas</span>
+        <span class="text-[#444549] hidden sm:inline">Criador: Cabo QP PM Antonio • Captura Exclusiva pela Câmera ao Vivo</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 no-print">
+
+    <!-- ============================================================ -->
+    <!-- TELA 1: ACESSO INICIAL + FORMULÁRIO DE ALTERAÇÕES (SisCAMV)   -->
+    <!-- ============================================================ -->
+    <section id="section-form" class="max-w-4xl mx-auto space-y-5 animate-slide-up">
+
+      <!-- PAINEL INICIAL DE LOGIN E SENHA (ANTES DO FORMULÁRIO DE ALTERAÇÕES) -->
+      <div id="user-login-gate" class="max-w-md mx-auto my-4 sm:my-8 bg-white rounded-2xl shadow-xl border border-[#D5D6DA] overflow-hidden">
+        <div class="bg-[#1D1E22] text-white p-6 text-center border-b-4 border-[#E0A80B]">
+          <span class="text-[11px] font-black uppercase tracking-widest text-[#FFE600]">SisCAMV • 20º Batalhão • PMPR</span>
+          <h2 class="text-xl font-black mt-1">Acesso ao Formulário de Alterações</h2>
+          <p class="text-xs text-[#E8E9EC]/85 mt-1">
+            Informe seu <strong>RG com dígito (somente números)</strong> e sua <strong>senha</strong>
+          </p>
+          <p class="text-[11px] font-bold text-[#FFE600]/90 mt-2">Criador do Sistema: Cabo QP PM Antonio</p>
+        </div>
+
+        <form id="user-login-form" class="p-6 space-y-4">
+          <div>
+            <label for="user-login-rg" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+              RG com Dígito (Somente Números) <span class="text-red-600">*</span>
+            </label>
+            <input id="user-login-rg" type="text" inputmode="numeric" pattern="[0-9]*" required autocomplete="username"
+              placeholder="Ex: 123456789"
+              oninput="this.value = this.value.replace(/\D/g, '')"
+              class="w-full px-4 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-mono font-extrabold text-[#1D1E22] tracking-wider" />
+            <span class="text-[11px] text-[#5D5E60] mt-1 block">Apenas números, incluindo o dígito verificador</span>
+          </div>
+
+          <div>
+            <label for="user-login-password" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+              Senha <span class="text-red-600">*</span>
+            </label>
+            <input id="user-login-password" type="password" required autocomplete="current-password"
+              placeholder="Digite sua senha"
+              class="w-full px-4 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-bold text-[#1D1E22]" />
+          </div>
+
+          <div id="user-login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700"></div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-white font-extrabold text-sm shadow border-b-2 border-[#FFE600] transition">
+            Entrar no SisCAMV
+          </button>
+
+          <div class="pt-3 border-t border-[#D5D6DA] text-center space-y-1">
+            <button type="button" onclick="window.openUserRequestModal()"
+              class="text-xs font-extrabold text-[#1D1E22] hover:text-[#444549] underline underline-offset-4 decoration-[#E0A80B] decoration-2 transition">
+              Cadastrar Novo Usuário (Aguarda Aprovação do Gestor)
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ÁREA DO FORMULÁRIO DE ALTERAÇÕES (LIBERADA APÓS LOGIN) -->
+      <div id="form-workspace" class="hidden space-y-5">
+
+        <!-- Barra de Operador Autenticado -->
+        <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-[#D5D6DA] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-[#1D1E22] text-[#FFE600] font-black uppercase">SisCAMV</span>
+            <span class="font-bold text-[#444549]">Operador:</span>
+            <strong id="active-user-label" class="text-[#1D1E22]">-</strong>
+            <span class="text-[#5D5E60]">• RG: <strong id="active-user-rg" class="font-mono text-[#1D1E22]">-</strong></span>
+          </div>
+          <button type="button" onclick="window.logoutOperador()"
+            class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold self-start sm:self-auto transition">
+            Trocar Usuário / Sair
+          </button>
+        </div>
+
+        <!-- Barra Sticky de Progresso das 13 Fotos Obrigatórias -->
+        <div class="sticky top-[92px] sm:top-[100px] z-30 bg-[#1D1E22]/95 backdrop-blur-md text-white rounded-2xl p-3.5 sm:p-4 shadow-lg border-2 border-[#E0A80B]">
+          <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FFE600] animate-pulse"></span>
+              <span>SisCAMV • Evidências ao Vivo • 20º Batalhão (Galeria Bloqueada)</span>
+            </div>
+            <span id="photo-progress-text" class="px-2.5 py-0.5 rounded-full bg-[#FFE600] text-[#1D1E22] font-black text-xs shrink-0">
+              0/13 fotos obrigatórias
+            </span>
+          </div>
+          <div class="w-full h-2.5 bg-[#444549] rounded-full overflow-hidden border border-[#5D5E60]">
+            <div id="photo-progress-bar" class="h-full bg-gradient-to-r from-[#E0A80B] to-[#FFE600] transition-all duration-300 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <form id="diario-form" novalidate class="space-y-5">
+
+          <!-- BLOCO 1: DADOS DO MILITAR E DA VIATURA -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] overflow-hidden">
+            <div class="bg-[#444549] text-white px-5 py-3.5 flex items-center justify-between gap-2.5 border-b-4 border-[#E0A80B]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-[#FFE600] text-[#1D1E22] font-black text-sm flex items-center justify-center">1</span>
+                <h2 class="font-extrabold text-sm sm:text-base tracking-tight">Identificação do Militar e da Viatura</h2>
+              </div>
+              <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#FFE600]">
+                SisCAMV • 20º BPM
+              </span>
+            </div>
+
+            <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- Posto / Graduação e Nome -->
+              <div class="sm:col-span-2">
+                <label for="inp-policial" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+                  Posto / Graduação e Nome <span class="text-red-600">*</span>
+                </label>
+                <input id="inp-policial" type="text" required
+                  placeholder="Ex: Sd. QP PM Silva"
+                  class="w-full px-3.5 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-bold text-[#1D1E22] transition" />
+              </div>
+
+              <!-- Prefixo da Viatura (APENAS NÚMEROS) -->
+              <div>
+                <label for="inp-prefixo" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+                  Prefixo da Viatura <span class="text-red-600">*</span>
+                </label>
+                <input id="inp-prefixo" type="text" inputmode="numeric" pattern="[0-9]*" required
+                  placeholder="Ex: 14502"
+                  oninput="this.value = this.value.replace(/\D/g, ''); window.refreshAllRepeatAvariaAlerts();"
+                  class="w-full px-3.5 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-extrabold text-[#1D1E22] tracking-wider transition" />
+                <span class="text-[11px] text-[#5D5E60] mt-1 block">Apenas números</span>
+              </div>
+
+              <!-- Quilometragem Atual (KM) -->
+              <div>
+                <label for="inp-km" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+                  Quilometragem Atual (KM) <span class="text-red-600">*</span>
+                </label>
+                <input id="inp-km" type="text" inputmode="numeric" pattern="[0-9]*" required
+                  placeholder="Ex: 84520"
+                  oninput="this.value = this.value.replace(/\D/g, '')"
+                  class="w-full px-3.5 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-extrabold text-[#1D1E22] transition" />
+              </div>
+
+              <!-- RG com Dígito (Somente Números) -->
+              <div>
+                <label for="inp-rg" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+                  RG com Dígito (Somente Números) <span class="text-red-600">*</span>
+                </label>
+                <input id="inp-rg" type="text" inputmode="numeric" pattern="[0-9]*" required
+                  placeholder="Ex: 123456789"
+                  oninput="this.value = this.value.replace(/\D/g, '')"
+                  class="w-full px-3.5 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-mono font-bold text-[#1D1E22] transition" />
+                <span class="text-[11px] text-[#5D5E60] mt-1 block">Apenas números com dígito</span>
+              </div>
+
+              <!-- Data e Hora Automáticos (Somente Leitura) -->
+              <div>
+                <label for="inp-data-hora" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">
+                  Data e Hora Automáticos <span class="text-red-600">*</span>
+                </label>
+                <input id="inp-data-hora" type="text" readonly aria-readonly="true"
+                  class="w-full px-3.5 py-3 rounded-xl border-2 border-[#D5D6DA] bg-[#E8E9EC] font-mono font-bold text-xs sm:text-sm text-[#1D1E22] cursor-not-allowed select-none" />
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-[#5D5E60] mt-1">
+                  <svg class="w-3.5 h-3.5 text-[#E0A80B]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  Atualização automática a cada 1s (bloqueado)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCO 2: PNEUS, ESTEPE, FLUIDOS E PASTILHAS DE FREIO (STATUS + FOTO AO VIVO) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] overflow-hidden">
+            <div class="bg-[#444549] text-white px-5 py-3.5 flex items-center justify-between gap-2 border-b-4 border-[#E0A80B]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-[#FFE600] text-[#1D1E22] font-black text-sm flex items-center justify-center">2</span>
+                <h2 class="font-extrabold text-sm sm:text-base tracking-tight">Pneus, Estepe, Fluidos e Pastilhas de Freio</h2>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#FFE600]">
+                Fotos 1 a 9
+              </span>
+            </div>
+
+            <div id="mechanical-grid" class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Renderizado via JS -->
+            </div>
+          </div>
+
+          <!-- BLOCO 3: ILUMINAÇÃO E 4 CAPTURAS OBRIGATÓRIAS DA VIATURA -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] overflow-hidden">
+            <div class="bg-[#444549] text-white px-5 py-3.5 flex items-center justify-between gap-2 border-b-4 border-[#E0A80B]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-[#FFE600] text-[#1D1E22] font-black text-sm flex items-center justify-center">3</span>
+                <h2 class="font-extrabold text-sm sm:text-base tracking-tight">Sistema de Iluminação e Capturas da Viatura</h2>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#FFE600]">
+                Fotos 10 a 13
+              </span>
+            </div>
+
+            <div class="p-4 sm:p-6 space-y-6">
+              <!-- Checklist Elétrico / Iluminação -->
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-3">
+                  Verificação de Luzes e Sinalização <span class="text-red-600">*</span>
+                </h3>
+                <div id="lighting-list" class="space-y-2.5">
+                  <!-- Renderizado via JS -->
+                </div>
+              </div>
+
+              <!-- Orientação Operacional -->
+              <div class="bg-[#F2F3F5] border-l-4 border-[#E0A80B] border border-[#D5D6DA] rounded-xl p-4 flex items-start gap-3">
+                <svg class="w-6 h-6 text-[#1D1E22] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <p class="text-xs sm:text-sm font-bold text-[#1D1E22] leading-relaxed">
+                  ORIENTAÇÃO OBRIGATÓRIA: Nas 4 capturas da viatura (frente, traseira, lateral esquerda e lateral direita), mantenha os <strong>faróis alto e baixo, pisca, luz auxiliar e giroflex ligados</strong> durante a foto ao vivo.
+                </p>
+              </div>
+
+              <!-- 4 Capturas Obrigatórias da Viatura -->
+              <div id="vehicle-photos-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Renderizado via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCO 4: OBSERVAÇÕES / ALTERAÇÕES CONSTATADAS -->
+          <div id="block-observacoes" class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] overflow-hidden transition">
+            <div class="bg-[#444549] text-white px-5 py-3.5 flex items-center justify-between gap-2 border-b-4 border-[#E0A80B]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-[#FFE600] text-[#1D1E22] font-black text-sm flex items-center justify-center">4</span>
+                <h2 class="font-extrabold text-sm sm:text-base tracking-tight">Observações / Alterações Constatadas</h2>
+              </div>
+              <span id="obs-status-badge" class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#E8E9EC]">
+                Opcional (se tudo Conforme)
+              </span>
+            </div>
+            <div class="p-4 sm:p-6">
+              <p class="text-xs text-[#5D5E60] mb-2">
+                Descreva qualquer avaria, vazamento, desgaste ou irregularidade encontrada. Obrigatório quando algum item estiver marcado como <strong>Avaria</strong>.
+              </p>
+              <textarea id="inp-observacoes" rows="3"
+                placeholder="Descreva os detalhes da alteração constatada ou observações da viatura..."
+                class="w-full px-4 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none text-sm text-[#1D1E22] transition"></textarea>
+            </div>
+          </div>
+
+          <!-- BOTÃO ENVIAR REGISTRO NO SisCAMV -->
+          <div class="pb-6">
+            <button id="btn-submit-form" type="submit"
+              class="w-full py-4 px-6 rounded-2xl bg-[#1D1E22] hover:bg-[#444549] text-white font-black text-base sm:text-lg shadow-xl border-b-4 border-[#FFE600] flex items-center justify-center gap-3 transition active:scale-[0.99] disabled:opacity-60">
+              <svg class="w-6 h-6 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+              <span>Registrar no SisCAMV • 20º Batalhão</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TELA 2: PAINEL DO GESTOR                                     -->
+    <!-- ============================================================ -->
+    <section id="section-manager" class="hidden animate-slide-up">
+
+      <!-- LOGIN DO GESTOR -->
+      <div id="manager-login-card" class="max-w-md mx-auto my-6 sm:my-10 bg-white rounded-2xl shadow-xl border border-[#D5D6DA] overflow-hidden">
+        <div class="bg-[#1D1E22] text-white p-6 text-center border-b-4 border-[#E0A80B]">
+          <span class="text-[11px] font-black uppercase tracking-widest text-[#FFE600]">SisCAMV • 20º Batalhão • PMPR</span>
+          <h2 class="text-xl font-black mt-1">Painel do Gestor</h2>
+          <p class="text-xs text-[#E8E9EC]/80 mt-1">Acesso restrito para consulta, aprovação de usuários, auditoria e exportação</p>
+          <p class="text-[11px] font-bold text-[#FFE600]/90 mt-2">Criador do Sistema: Cabo QP PM Antonio</p>
+        </div>
+
+        <form id="manager-login-form" class="p-6 space-y-4">
+          <div>
+            <label for="login-username" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">Usuário ou RG (Somente Números)</label>
+            <input id="login-username" type="text" required autocomplete="username" placeholder="Digite seu usuário ou RG"
+              class="w-full px-4 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-bold text-[#1D1E22]" />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-extrabold uppercase tracking-wider text-[#444549] mb-1.5">Senha</label>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Digite sua senha"
+              class="w-full px-4 py-3 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] focus:ring-2 focus:ring-[#E0A80B]/40 outline-none font-bold text-[#1D1E22]" />
+          </div>
+
+          <div id="login-error-alert" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700"></div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-white font-extrabold text-sm shadow border-b-2 border-[#FFE600] transition">
+            Entrar no Painel
+          </button>
+
+          <div class="pt-3 border-t border-[#D5D6DA] text-center">
+            <button type="button" onclick="window.openUserRequestModal()"
+              class="text-xs font-extrabold text-[#1D1E22] hover:text-[#444549] underline underline-offset-4 decoration-[#E0A80B] decoration-2 transition">
+              Solicitar Cadastro de Usuário
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- DASHBOARD AUTENTICADO -->
+      <div id="manager-dashboard" class="hidden space-y-5">
+
+        <!-- Cabeçalho do Painel -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#D5D6DA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5D5E60]">SisCAMV • 20º Batalhão • Auditoria de Frota • Criador: Cabo QP PM Antonio</span>
+            <h2 class="text-lg sm:text-xl font-black text-[#1D1E22]">
+              Gestor: <span id="active-manager-label" class="text-[#444549]">Gestor PMPR</span>
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-toggle-sound-alert" type="button" onclick="window.toggleAlertSound()"
+              class="px-3 py-2.5 rounded-xl text-xs font-extrabold bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] flex items-center gap-1.5 transition"
+              title="Ativar ou silenciar sinal sonoro de avaria">
+              <span id="sound-alert-label">Som: Ligado</span>
+            </button>
+            <button id="subtab-diarios-btn" type="button" onclick="window.switchManagerSubtab('diarios')"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition">
+              Registros SisCAMV
+            </button>
+            <button id="subtab-gestores-btn" type="button" onclick="window.switchManagerSubtab('gestores')"
+              class="relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] flex items-center gap-1.5 transition">
+              <span>Usuários e Gestores</span>
+              <span id="mgr-pending-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white">
+                0
+              </span>
+            </button>
+            <button type="button" onclick="window.logoutManager()"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition">
+              Sair
+            </button>
+          </div>
+        </div>
+
+        <!-- Banner de Sinalização Crítica de Avarias / Alterações -->
+        <div id="manager-avaria-banner" class="hidden rounded-2xl bg-red-50 border-2 border-red-600 p-4 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 font-black text-lg animate-pulse">
+              !
+            </div>
+            <div>
+              <p class="text-xs font-black uppercase tracking-wider text-red-800">
+                Sinalização Operacional • SisCAMV • 20º Batalhão
+              </p>
+              <h3 id="manager-avaria-banner-title" class="text-sm sm:text-base font-black text-red-950">
+                Há registro(s) com avaria ou alteração pendente(s) de ciência ou solução!
+              </h3>
+              <p id="manager-avaria-banner-list" class="text-xs font-semibold text-red-800 mt-0.5"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="window.filterOnlyAvarias()"
+              class="px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-extrabold transition">
+              Filtrar Avarias
+            </button>
+            <button type="button" onclick="window.acknowledgeAllAvarias()"
+              class="px-3.5 py-2 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-[#FFE600] text-xs font-extrabold transition">
+              Dar Ciência em Todas
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-ABA 1: REGISTROS SisCAMV -->
+        <div id="manager-subtab-diarios" class="space-y-5">
+
+          <!-- 4 Cards de KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D5D6DA]">
+              <p class="text-[11px] font-extrabold uppercase text-[#5D5E60]">Registros na Vista</p>
+              <p id="kpi-total" class="text-2xl sm:text-3xl font-black text-[#1D1E22] mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 bg-emerald-50/40">
+              <p class="text-[11px] font-extrabold uppercase text-emerald-800">100% Conformes</p>
+              <p id="kpi-conforme" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-red-200 bg-red-50/40">
+              <p class="text-[11px] font-extrabold uppercase text-red-700">Com Avaria (Pend./Soluc.)</p>
+              <p id="kpi-alteracao" class="text-2xl sm:text-3xl font-black text-red-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D5D6DA]">
+              <p class="text-[11px] font-extrabold uppercase text-[#444549]">Viaturas Distintas</p>
+              <p id="kpi-viaturas" class="text-2xl sm:text-3xl font-black text-[#1D1E22] mt-1">0</p>
+            </div>
+          </div>
+
+          <!-- Barra de Filtros, Acervo (Ativos / Arquivados) e Organização -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#D5D6DA] space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-[#444549] mb-1">Prefixo (Apenas Números)</label>
+                <input id="flt-prefixo" type="text" inputmode="numeric" placeholder="Ex: 14502"
+                  oninput="this.value = this.value.replace(/\D/g, ''); window.renderDiariosDashboard();"
+                  class="w-full px-3 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-[#444549] mb-1">Data Inicial</label>
+                <input id="flt-data-ini" type="date" onchange="window.renderDiariosDashboard()"
+                  class="w-full px-3 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-[#444549] mb-1">Data Final</label>
+                <input id="flt-data-fim" type="date" onchange="window.renderDiariosDashboard()"
+                  class="w-full px-3 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-[#444549] mb-1">Status</label>
+                <select id="flt-status" onchange="window.renderDiariosDashboard()"
+                  class="w-full px-3 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold">
+                  <option value="all">Todos</option>
+                  <option value="Conforme">Conforme</option>
+                  <option value="Avaria">Avaria (Pendente)</option>
+                  <option value="Solucionada">Avaria Solucionada</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Seletor de Acervo + Organização + Botões -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-[#D5D6DA]">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-xl bg-[#F2F3F5] p-1 border border-[#D5D6DA] gap-1">
+                  <button id="archive-view-active-btn" type="button" onclick="window.setArchiveScope('active')"
+                    class="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition">
+                    Ativos (<span id="count-active-records">0</span>)
+                  </button>
+                  <button id="archive-view-archived-btn" type="button" onclick="window.setArchiveScope('archived')"
+                    class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#444549] hover:text-[#1D1E22] transition">
+                    Arquivados (<span id="count-archived-records">0</span>)
+                  </button>
+                </div>
+
+                <div class="inline-flex flex-wrap rounded-xl bg-[#F2F3F5] p-1 border border-[#D5D6DA] gap-1">
+                  <button id="org-date-btn" type="button" onclick="window.setOrganizationMode('date')"
+                    class="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition">
+                    Por Data
+                  </button>
+                  <button id="org-prefix-btn" type="button" onclick="window.setOrganizationMode('prefix')"
+                    class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#444549] hover:text-[#1D1E22] transition">
+                    Agrupado por Prefixo
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="flt-count-label" class="text-xs font-bold text-[#5D5E60] mr-1">0 registro(s)</span>
+                <button type="button" onclick="window.clearManagerFilters()"
+                  class="px-3.5 py-2 rounded-xl bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] font-bold text-xs transition">
+                  Limpar Filtros
+                </button>
+                <button type="button" onclick="window.exportFilteredCSV()"
+                  class="px-3.5 py-2 rounded-xl bg-[#444549] hover:bg-[#1D1E22] text-white font-bold text-xs flex items-center gap-1.5 transition">
+                  <svg class="w-4 h-4 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  Exportar CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listagem dos Registros -->
+          <div id="diarios-results-container" class="space-y-4">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+        <!-- SUB-ABA 2: USUÁRIOS E GESTORES -->
+        <div id="manager-subtab-gestores" class="hidden max-w-4xl mx-auto space-y-5">
+          <!-- Solicitações de Cadastro (Aprovação no Painel de Gestores) -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] overflow-hidden">
+            <div class="bg-[#1D1E22] text-white px-5 py-3.5 border-b-4 border-[#E0A80B] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="font-extrabold text-sm sm:text-base">Solicitações de Cadastro de Usuário (RG + Dígito)</h3>
+                <span id="pending-requests-count-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#FFE600] text-[#1D1E22]">
+                  0 pendente(s)
+                </span>
+              </div>
+              <button type="button" onclick="window.openUserRequestModal()"
+                class="px-3 py-1.5 rounded-lg bg-[#444549] hover:bg-[#5D5E60] text-[#FFE600] text-xs font-extrabold transition">
+                + Nova Solicitação
+              </button>
+            </div>
+            <div id="requests-panel-container" class="p-5 space-y-3">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+
+          <!-- Usuários Operacionais Aprovados -->
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] p-5 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#444549]">Usuários Operacionais Ativos (Login por RG com Dígito)</h3>
+            <div id="approved-users-container" class="space-y-2.5">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] overflow-hidden">
+            <div class="bg-[#444549] text-white px-5 py-3.5 border-b-4 border-[#E0A80B]">
+              <h3 class="font-extrabold text-base">Cadastrar Novo Gestor • SisCAMV • 20º Batalhão</h3>
+            </div>
+            <form id="create-manager-form" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Posto / Graduação</label>
+                <input id="mgr-rank" type="text" required placeholder="Ex: Cap. QOPM"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Nome / Identificação</label>
+                <input id="mgr-name" type="text" required placeholder="Ex: Oliveira"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Usuário de Acesso</label>
+                <input id="mgr-user" type="text" required placeholder="Ex: cap.oliveira"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Senha (mín. 6 caracteres)</label>
+                <input id="mgr-pass" type="password" required minlength="6" placeholder="Digite a senha"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit"
+                  class="w-full py-3 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-white font-extrabold text-sm border-b-2 border-[#FFE600] transition">
+                  Salvar Novo Gestor
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-[#D5D6DA] p-5 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#444549]">Gestores Cadastrados</h3>
+            <div id="managers-list-container" class="space-y-2.5">
+              <!-- Renderizado dinamicamente -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL SOLUCIONAR AVARIA ==================== -->
+  <div id="solve-avaria-modal" class="hidden fixed inset-0 z-50 bg-[#1D1E22]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up border-t-4 border-[#E0A80B]">
+      <div class="bg-[#1D1E22] text-white px-5 py-4 flex items-center justify-between border-b-2 border-[#E0A80B]">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-widest text-[#FFE600]">SisCAMV • 20º Batalhão • Manutenção</span>
+          <h3 id="solve-avaria-title" class="text-base sm:text-lg font-black">Solucionar Avaria</h3>
+        </div>
+        <button type="button" onclick="window.closeSolveAvariaModal()"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="solve-avaria-form" class="p-5 space-y-4">
+        <input type="hidden" id="solve-avaria-diario-id" />
+
+        <div id="solve-avaria-summary" class="rounded-xl bg-[#F2F3F5] border border-[#D5D6DA] p-3.5 text-xs space-y-1">
+          <!-- Preenchido via JS -->
+        </div>
+
+        <div>
+          <label for="solve-avaria-nota" class="block text-xs font-extrabold uppercase text-[#444549] mb-1">
+            Providência / Manutenção Realizada <span class="text-red-600">*</span>
+          </label>
+          <textarea id="solve-avaria-nota" rows="3" required
+            placeholder="Ex: Pneu traseiro esquerdo substituído, óleo completado e lâmpada da luz auxiliar trocada na oficina..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm text-[#1D1E22]"></textarea>
+        </div>
+
+        <div id="solve-avaria-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeSolveAvariaModal()"
+            class="px-4 py-2.5 rounded-xl bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] font-extrabold text-xs sm:text-sm transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm shadow transition">
+            Confirmar Solução da Avaria
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CADASTRO / SOLICITAÇÃO DE USUÁRIO ==================== -->
+  <div id="user-request-modal" class="hidden fixed inset-0 z-50 bg-[#1D1E22]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up border-t-4 border-[#E0A80B]">
+      <div class="bg-[#1D1E22] text-white px-5 py-4 flex items-center justify-between border-b-2 border-[#E0A80B]">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-widest text-[#FFE600]">SisCAMV • 20º Batalhão • PMPR</span>
+          <h3 class="text-base sm:text-lg font-black">Cadastrar Novo Usuário (RG com Dígito)</h3>
+        </div>
+        <button type="button" onclick="window.closeUserRequestModal()"
+          class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="user-request-form" class="p-5 space-y-4">
+        <div class="bg-[#F2F3F5] border-l-4 border-[#E0A80B] border border-[#D5D6DA] rounded-xl p-3 text-xs text-[#1D1E22] font-semibold">
+          O login será o <strong>RG com dígito (somente números)</strong>. O cadastro ficará <strong>pendente</strong> até ser aprovado no <strong>Painel de Gestores</strong>.
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="req-rg" class="block text-xs font-extrabold uppercase text-[#444549] mb-1">RG com Dígito (Somente Números) *</label>
+            <input id="req-rg" type="text" inputmode="numeric" pattern="[0-9]*" required
+              placeholder="Ex: 123456789"
+              oninput="this.value = this.value.replace(/\D/g, '')"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none font-mono font-extrabold text-sm tracking-wider" />
+          </div>
+
+          <div>
+            <label for="req-rank" class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Posto / Graduação *</label>
+            <input id="req-rank" type="text" required placeholder="Ex: Sd. QP PM"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="req-fullname" class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Nome Completo *</label>
+            <input id="req-fullname" type="text" required placeholder="Ex: Carlos Eduardo Lima"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+          </div>
+
+          <div>
+            <label for="req-password" class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Senha (mín. 6 caracteres) *</label>
+            <input id="req-password" type="password" required minlength="6" placeholder="Crie uma senha"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+          </div>
+
+          <div>
+            <label for="req-password-confirm" class="block text-xs font-extrabold uppercase text-[#444549] mb-1">Confirmar Senha *</label>
+            <input id="req-password-confirm" type="password" required minlength="6" placeholder="Repita a senha"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#D5D6DA] bg-[#F2F3F5] focus:bg-white focus:border-[#444549] outline-none text-sm font-bold" />
+          </div>
+        </div>
+
+        <div id="user-request-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeUserRequestModal()"
+            class="px-4 py-2.5 rounded-xl bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] font-extrabold text-xs sm:text-sm transition">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-[#FFE600] font-extrabold text-xs sm:text-sm border-b-2 border-[#E0A80B] transition">
+            Enviar Solicitação
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CÂMERA AO VIVO (SEM INPUT FILE / GALERIA BLOQUEADA) ==================== -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-[#1D1E22] flex flex-col no-print">
+    <!-- Topo da Câmera -->
+    <div class="bg-[#444549] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#E0A80B]">
+      <div>
+        <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#FFE600]">
+          SisCAMV • 20º Batalhão • Câmera ao Vivo • Galeria Bloqueada • Criador: Cabo QP PM Antonio
+        </span>
+        <h3 id="camera-slot-title" class="text-sm sm:text-base font-extrabold">Capturar Evidência</h3>
+      </div>
+      <button type="button" onclick="window.closeCameraModal()"
+        class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Área de Vídeo + Enquadramento Guia -->
+    <div class="flex-1 relative flex items-center justify-center bg-black overflow-hidden">
+      <video id="camera-video" autoplay playsinline muted class="w-full h-full object-contain"></video>
+      <canvas id="camera-canvas" class="hidden"></canvas>
+
+      <!-- Guia Visual de Enquadramento -->
+      <div class="pointer-events-none absolute inset-6 sm:inset-12 border-2 border-dashed border-[#FFE600]/75 rounded-2xl flex items-end justify-center pb-3">
+        <span class="px-3 py-1 rounded-full bg-[#1D1E22]/85 text-[11px] font-bold text-[#FFE600]">
+          Enquadre o item ou a viatura com nitidez
+        </span>
+      </div>
+
+      <!-- Aviso quando a câmera física não estiver disponível -->
+      <div id="camera-error-overlay" class="hidden absolute inset-0 bg-[#1D1E22]/95 flex items-center justify-center p-6 text-center">
+        <div class="max-w-sm space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-full bg-[#FFE600]/15 text-[#FFE600] flex items-center justify-center">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </div>
+          <h4 class="text-lg font-extrabold text-white">Câmera ao Vivo Indisponível</h4>
+          <p id="camera-error-desc" class="text-sm text-[#E8E9EC]/85 leading-relaxed">
+            Verifique a permissão de câmera no navegador ou utilize um dispositivo com câmera ativa.
+          </p>
+          <div class="flex justify-center">
+            <button type="button" onclick="window.closeCameraModal()"
+              class="px-5 py-3 rounded-xl bg-[#FFE600] hover:bg-[#E0A80B] text-[#1D1E22] font-extrabold text-sm transition">
+              Fechar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Inferiores da Câmera -->
+    <div class="bg-[#444549] px-5 py-5 flex items-center justify-around border-t-2 border-[#E0A80B]">
+      <button type="button" onclick="window.toggleCameraFacing()"
+        class="px-4 py-3 rounded-xl bg-[#1D1E22] hover:bg-black text-white text-xs font-extrabold flex items-center gap-2 transition">
+        <svg class="w-5 h-5 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        Alternar Câmera
+      </button>
+
+      <!-- Disparador -->
+      <button type="button" onclick="window.captureLivePhoto()"
+        class="p-1.5 rounded-full border-4 border-white active:scale-95 transition shadow-xl" title="Capturar Foto">
+        <span class="w-14 h-14 rounded-full bg-[#FFE600] block"></span>
+      </button>
+
+      <button type="button" onclick="window.closeCameraModal()"
+        class="px-4 py-3 rounded-xl bg-[#1D1E22]/80 hover:bg-[#1D1E22] text-white border border-white/25 text-xs font-extrabold transition">
+        Cancelar
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE RELATÓRIO DETALHADO (IMPRESSÃO / PDF) ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-[#1D1E22]/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-slide-up">
+      <div class="bg-[#1D1E22] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#E0A80B] no-print">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#FFE600]">SisCAMV • 20º Batalhão • PMPR • Criador: Cabo QP PM Antonio</span>
+          <h3 id="detail-modal-header" class="text-base sm:text-lg font-black">Relatório de Inspeção</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.print()"
+            class="px-3.5 py-2 rounded-xl bg-[#FFE600] hover:bg-[#E0A80B] text-[#1D1E22] font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            Imprimir / Salvar PDF
+          </button>
+          <button type="button" onclick="window.closeDetailModal()"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="print-area" class="p-5 sm:p-6 overflow-y-auto space-y-5">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX DE ZOOM EM TELA CHEIA ==================== -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-center p-4 no-print" onclick="window.closeLightbox()">
+    <div class="w-full max-w-5xl flex items-center justify-between mb-3 text-white">
+      <span id="lightbox-title" class="text-sm font-extrabold text-[#FFE600]"></span>
+      <button type="button" onclick="window.closeLightbox()" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">
+        Fechar (X)
+      </button>
+    </div>
+    <img id="lightbox-image" src="" alt="Foto Ampliada" class="max-w-full max-h-[84vh] rounded-xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- ==================== MODAL DE CONFIRMAÇÃO DE ENVIO ==================== -->
+  <div id="protocol-modal" class="hidden fixed inset-0 z-50 bg-[#1D1E22]/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 text-center space-y-4 animate-slide-up border-t-4 border-[#E0A80B]">
+      <div class="w-16 h-16 mx-auto rounded-full bg-[#F2F3F5] border-2 border-[#E0A80B] text-[#1D1E22] flex items-center justify-center">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+        </svg>
+      </div>
+      <h3 class="text-xl font-black text-[#1D1E22]">Registro Salvo no SisCAMV!</h3>
+      <p class="text-sm text-[#5D5E60]">
+        O controle de avarias e manutenções do <strong>SisCAMV • 20º Batalhão • PMPR</strong> e as 13 fotos ao vivo foram salvos com sucesso.
+      </p>
+      <div class="bg-[#F2F3F5] rounded-xl p-3.5 border border-[#D5D6DA] space-y-1">
+        <span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">Protocolo</span>
+        <span id="modal-protocol-code" class="block text-lg font-mono font-black text-[#1D1E22]">SISCAMV-20BPM-000000</span>
+        <span id="modal-protocol-datetime" class="block text-xs font-semibold text-[#444549]"></span>
+      </div>
+      <button type="button" onclick="window.closeProtocolModal()"
+        class="w-full py-3.5 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-[#FFE600] font-extrabold text-sm transition">
+        Concluir e Novo Registro
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== NOTIFICAÇÕES TOAST ==================== -->
+  <div id="toast-box" class="fixed bottom-4 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- ==================== RODAPÉ ==================== -->
+  <footer class="bg-[#1D1E22] text-[#E8E9EC] text-center py-4 px-4 text-xs border-t-4 border-[#E0A80B] no-print space-y-1">
+    <div class="font-bold text-white">SisCAMV — Sistema de Controle de Avarias e Manutenções de Viaturas • 20º Batalhão • PMPR</div>
+    <div class="text-[#FFE600] font-extrabold">Idealizado e criado por Cabo QP PM Antonio</div>
+  </footer>
+
+  <!-- ==================== SCRIPT PRINCIPAL (FIREBASE v10 + INDEXEDDB FALLBACK) ==================== -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, addDoc, setDoc, updateDoc, getDocs, deleteDoc,
+      query, orderBy, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // ==================== CONFIGURAÇÃO FIREBASE ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzNxvi9xHT0qYx_frsdjiLTYcsbPgS-0A",
+      authDomain: "siscamv-20bpm.firebaseapp.com",
+      projectId: "siscamv-20bpm",
+      storageBucket: "siscamv-20bpm.firebasestorage.app",
+      messagingSenderId: "532172695310",
+      appId: "1:532172695310:web:6d6437fc501070e9efd95f",
+      measurementId: "G-VS8RD84HK0"
+    };
+
+    const injectedConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+      ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+      : null;
+
+    const activeConfig = (injectedConfig && injectedConfig.apiKey)
+      ? injectedConfig
+      : (firebaseConfig.apiKey ? firebaseConfig : null);
+
+    let storageMode = 'local'; // 'firebase' | 'local'
+    let db = null;
+    let auth = null;
+    let idb = null;
+
+    // ==================== IDENTIDADE DO SISTEMA E CRIADOR ====================
+    const SYSTEM_NAME = 'SisCAMV';
+    const SYSTEM_FULL_NAME = 'SisCAMV — Sistema de Controle de Avarias e Manutenções de Viaturas';
+    const CREATOR_SIGNATURE = 'Cabo QP PM Antonio';
+
+    // ==================== ITENS OBRIGATÓRIOS E 13 FOTOS ====================
+    const TOTAL_PHOTOS = 13;
+
+    const MECHANICAL_ITEMS = [
+      { key: 'pneuDianteiroEsquerdo', photoIndex: 0, label: 'Pneu dianteiro esquerdo', photoHint: 'Foto 1: Pneu dianteiro esquerdo' },
+      { key: 'pneuDianteiroDireito', photoIndex: 1, label: 'Pneu dianteiro direito', photoHint: 'Foto 2: Pneu dianteiro direito' },
+      { key: 'pneuTraseiroEsquerdo', photoIndex: 2, label: 'Pneu traseiro esquerdo', photoHint: 'Foto 3: Pneu traseiro esquerdo' },
+      { key: 'pneuTraseiroDireito', photoIndex: 3, label: 'Pneu traseiro direito', photoHint: 'Foto 4: Pneu traseiro direito' },
+      { key: 'estepe', photoIndex: 4, label: 'Estepe', photoHint: 'Foto 5: Estepe' },
+      { key: 'oleo', photoIndex: 5, label: 'Nível de óleo', photoHint: 'Foto 6: Nível de óleo do motor' },
+      { key: 'arrefecimento', photoIndex: 6, label: 'Nível de líquido de arrefecimento', photoHint: 'Foto 7: Nível de líquido de arrefecimento' },
+      { key: 'fluidoFreio', photoIndex: 7, label: 'Nível de fluido de freio', photoHint: 'Foto 8: Nível de fluido de freio' },
+      { key: 'pastilhasFreio', photoIndex: 8, label: 'Pastilhas de freio', photoHint: 'Foto 9: Pastilhas de freio' }
+    ];
+
+    const LIGHTING_ITEMS = [
+      { key: 'farolBaixo', label: 'Farol baixo ligado' },
+      { key: 'farolAlto', label: 'Farol alto ligado' },
+      { key: 'piscas', label: 'Pisca / sinalizador direcional ligado' },
+      { key: 'luzAuxiliar', label: 'Luz auxiliar ligada' },
+      { key: 'giroflex', label: 'Giroflex ligado' }
+    ];
+
+    const VEHICLE_PHOTOS = [
+      { key: 'frente', photoIndex: 9, label: 'Frente da viatura (faróis alto/baixo, pisca, luz auxiliar e giroflex ligados)', hint: 'Foto 10: Frente da viatura com faróis alto e baixo, pisca, luz auxiliar e giroflex ligados' },
+      { key: 'traseira', photoIndex: 10, label: 'Traseira da viatura (luzes, pisca e giroflex ligados)', hint: 'Foto 11: Traseira da viatura com luzes, pisca e giroflex ligados' },
+      { key: 'lateralEsquerda', photoIndex: 11, label: 'Lateral esquerda da viatura (pisca, luz auxiliar e giroflex ligados)', hint: 'Foto 12: Lateral esquerda da viatura com pisca, luz auxiliar e giroflex ligados' },
+      { key: 'lateralDireita', photoIndex: 12, label: 'Lateral direita da viatura (pisca, luz auxiliar e giroflex ligados)', hint: 'Foto 13: Lateral direita da viatura com pisca, luz auxiliar e giroflex ligados' }
+    ];
+
+    const ALL_PHOTO_SLOTS = [
+      ...MECHANICAL_ITEMS.map(item => ({ index: item.photoIndex, key: item.key, label: item.photoHint })),
+      ...VEHICLE_PHOTOS.map(vp => ({ index: vp.photoIndex, key: vp.key, label: vp.hint }))
+    ].sort((a, b) => a.index - b.index);
+
+    const formState = {
+      mechanical: {},
+      lighting: {},
+      photos: Array(TOTAL_PHOTOS).fill(null)
+    };
+
+    let mediaStream = null;
+    let currentPhotoIndex = null;
+    let currentPhotoLabel = '';
+    let cameraFacingMode = 'environment';
+    let lastKnownGPS = null;
+
+    let cachedDiarios = [];
+    let cachedArchivedDiarios = [];
+    let cachedManagers = [];
+    let cachedRequests = [];
+    let cachedApprovedUsers = [];
+    let authenticatedOperador = null;
+    let authenticatedManager = null;
+    let archiveScope = 'active'; // 'active' | 'archived'
+    let organizationMode = 'date'; // 'date' | 'prefix'
+    let alertSoundEnabled = true;
+    let knownAvariaIds = new Set();
+
+    function formatDateTimeBR(dateObj) {
+      const d = dateObj instanceof Date ? dateObj : new Date();
+      const dia = String(d.getDate()).padStart(2, '0');
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const ano = d.getFullYear();
+      const hora = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const seg = String(d.getSeconds()).padStart(2, '0');
+      return `${dia}/${mes}/${ano} às ${hora}:${min}:${seg}`;
+    }
+
+    function startLiveClock() {
+      const inp = document.getElementById('inp-data-hora');
+      const update = () => {
+        if (inp) inp.value = formatDateTimeBR(new Date());
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    function requestAuditGPSInBackground() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          lastKnownGPS = `${lat}, ${lng}`;
+        },
+        () => {},
+        { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 }
+      );
+    }
+
+    function isRecordAvaria(d) {
+      return d.statusGeral === 'Avaria' || (Array.isArray(d.alteracoes) && d.alteracoes.length > 0);
+    }
+
+    // ==================== SINALIZAÇÃO DE ALTERAÇÃO JÁ RELATADA AO CLICAR EM AVARIA ====================
+    function findPreviousReportsForItem(prefixo, domain, itemKey, itemLabel) {
+      const cleanPrefix = String(prefixo || '').replace(/\D/g, '').trim();
+      if (!cleanPrefix) return [];
+
+      const labelLower = String(itemLabel || '').toLowerCase();
+      const allRecords = [...cachedDiarios, ...cachedArchivedDiarios];
+
+      return allRecords
+        .filter(d => String(d.prefixo || '').replace(/\D/g, '').trim() === cleanPrefix)
+        .filter(d => {
+          const statusVal = domain === 'mechanical' ? d.mechanical?.[itemKey] : d.lighting?.[itemKey];
+          if (statusVal && statusVal !== 'Conforme') return true;
+          if (Array.isArray(d.alteracoes)) {
+            return d.alteracoes.some(alt => {
+              const s = String(alt || '').toLowerCase();
+              return (itemKey && s.includes(itemKey.toLowerCase())) || (labelLower && s.includes(labelLower));
+            });
+          }
+          return false;
+        })
+        .sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+    }
+
+    function renderItemRepeatAlert(alertBoxId, prefixo, domain, itemKey, itemLabel, isSelectedAsAvaria) {
+      const box = document.getElementById(alertBoxId);
+      if (!box) return;
+
+      if (!isSelectedAsAvaria) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const cleanPrefix = String(prefixo || '').replace(/\D/g, '').trim();
+      if (!cleanPrefix) {
+        box.className = 'mt-2 rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] font-bold text-amber-950';
+        box.innerHTML = `Informe o <strong>Prefixo da Viatura</strong> acima para verificar se <strong>${escapeHtml(itemLabel)}</strong> já foi relatado anteriormente.`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      const matches = findPreviousReportsForItem(cleanPrefix, domain, itemKey, itemLabel);
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const latest = matches[0];
+      const statusTxt = latest.avariaSolucionada
+        ? `Avaria solucionada em ${escapeHtml(latest.avariaSolucionadaEm || '-')} (${escapeHtml(latest.avariaSolucionadaPor || 'Gestor')})`
+        : (latest.cienciaGestor
+            ? `Gestor já deu ciência (${escapeHtml(latest.cienciaGestorPor || 'Gestor')})`
+            : 'Ainda sem ciência ou solução do gestor');
+
+      box.className = 'mt-2 rounded-xl bg-red-50 border border-red-400 px-3 py-2.5 text-[11px] text-red-950 space-y-0.5';
+      box.innerHTML = `
+        <p class="font-black uppercase tracking-wide text-red-700">
+          Alteração já relatada (${matches.length}x) para a VTR ${escapeHtml(cleanPrefix)}
+        </p>
+        <p class="font-semibold">
+          Último relato: <strong>${escapeHtml(latest.dataHoraRegistro || '-')}</strong> • Protocolo: <span class="font-mono">${escapeHtml(latest.protocol || latest.id)}</span>
+        </p>
+        <p class="text-[10px] font-bold text-red-800">
+          ${statusTxt} • Confirme no registro se a avaria persiste ou mudou.
+        </p>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    window.refreshAllRepeatAvariaAlerts = () => {
+      const prefixo = document.getElementById('inp-prefixo')?.value || '';
+
+      MECHANICAL_ITEMS.forEach(item => {
+        const isBad = formState.mechanical[item.key] === 'Avaria';
+        renderItemRepeatAlert(`repeat-alert-mech-${item.key}`, prefixo, 'mechanical', item.key, item.label, isBad);
+      });
+
+      LIGHTING_ITEMS.forEach(item => {
+        const isBad = formState.lighting[item.key] === 'Avaria';
+        renderItemRepeatAlert(`repeat-alert-light-${item.key}`, prefixo, 'lighting', item.key, item.label, isBad);
+      });
+    };
+
+    // ==================== LOGIN INICIAL DO USUÁRIO (RG COM DÍGITO + SENHA) ====================
+    function syncOperadorGateUI() {
+      const gate = document.getElementById('user-login-gate');
+      const workspace = document.getElementById('form-workspace');
+      if (!gate || !workspace) return;
+
+      if (authenticatedOperador) {
+        gate.classList.add('hidden');
+        workspace.classList.remove('hidden');
+
+        const lbl = document.getElementById('active-user-label');
+        const rgLbl = document.getElementById('active-user-rg');
+        const inpPolicial = document.getElementById('inp-policial');
+        const inpRg = document.getElementById('inp-rg');
+
+        const fullDisplay = `${authenticatedOperador.rank || ''} ${authenticatedOperador.fullName || authenticatedOperador.name || ''}`.trim();
+        if (lbl) lbl.textContent = fullDisplay || `RG ${authenticatedOperador.rg}`;
+        if (rgLbl) rgLbl.textContent = authenticatedOperador.rg;
+
+        if (inpPolicial && !inpPolicial.value && fullDisplay) {
+          inpPolicial.value = fullDisplay;
+        }
+        if (inpRg) {
+          inpRg.value = authenticatedOperador.rg;
+        }
+      } else {
+        workspace.classList.add('hidden');
+        gate.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('user-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rgInput = document.getElementById('user-login-rg');
+      const passInput = document.getElementById('user-login-password');
+      const errBox = document.getElementById('user-login-error');
+      errBox.classList.add('hidden');
+
+      const rg = (rgInput.value || '').replace(/\D/g, '');
+      rgInput.value = rg;
+      const pass = passInput.value || '';
+
+      if (rg.length < 2) {
+        errBox.textContent = 'Informe o RG com dígito contendo somente números.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      await reloadAllData(false);
+      const passHash = await sha256Hex(pass);
+
+      const pendingReq = cachedRequests.find(
+        r => String(r.rg || '').replace(/\D/g, '') === rg && r.status === 'pendente'
+      );
+      if (pendingReq) {
+        errBox.textContent = 'Seu cadastro ainda está pendente de aprovação no Painel de Gestores.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const rejectedReq = cachedRequests.find(
+        r => String(r.rg || '').replace(/\D/g, '') === rg && r.status === 'rejeitada'
+      );
+
+      const approvedUser = cachedApprovedUsers.find(
+        u => String(u.rg || '').replace(/\D/g, '') === rg && u.passwordHash === passHash
+      );
+
+      if (approvedUser) {
+        authenticatedOperador = approvedUser;
+        document.getElementById('user-login-form').reset();
+        syncOperadorGateUI();
+        toast(`Bem-vindo ao ${SYSTEM_NAME}, RG ${approvedUser.rg}!`, 'success');
+        return;
+      }
+
+      if (rejectedReq) {
+        errBox.textContent = 'Esta solicitação de cadastro foi rejeitada pelo gestor.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.textContent = 'RG ou senha inválidos, ou usuário ainda não aprovado pelo gestor.';
+      errBox.classList.remove('hidden');
+    });
+
+    window.logoutOperador = () => {
+      authenticatedOperador = null;
+      syncOperadorGateUI();
+      toast('Sessão do formulário encerrada.', 'info');
+    };
+
+    function hasAlteration() {
+      const mechAlt = Object.values(formState.mechanical).some(v => v && v !== 'Conforme');
+      const lightAlt = Object.values(formState.lighting).some(v => v && v !== 'Conforme');
+      return mechAlt || lightAlt;
+    }
+
+    function refreshObservacoesState() {
+      const badge = document.getElementById('obs-status-badge');
+      const inp = document.getElementById('inp-observacoes');
+      const block = document.getElementById('block-observacoes');
+      if (!badge || !inp || !block) return;
+
+      if (hasAlteration()) {
+        badge.textContent = 'Obrigatório (Avaria Marcada)';
+        badge.className = 'text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-red-600 text-white';
+        inp.setAttribute('required', 'required');
+        block.classList.add('ring-2', 'ring-red-500/40');
+      } else {
+        badge.textContent = 'Opcional (se tudo Conforme)';
+        badge.className = 'text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#E8E9EC]';
+        inp.removeAttribute('required');
+        block.classList.remove('border-red-500', 'ring-2', 'ring-red-500/40');
+      }
+    }
+
+    function refreshPhotoProgress() {
+      const count = formState.photos.filter(Boolean).length;
+      const pct = Math.round((count / TOTAL_PHOTOS) * 100);
+      const txt = document.getElementById('photo-progress-text');
+      const bar = document.getElementById('photo-progress-bar');
+      if (txt) txt.textContent = `${count}/${TOTAL_PHOTOS} fotos obrigatórias`;
+      if (bar) bar.style.width = `${pct}%`;
+    }
+
+    window.setMechanicalStatus = (key, status) => {
+      formState.mechanical[key] = status;
+      const okBtn = document.getElementById(`mech-btn-ok-${key}`);
+      const badBtn = document.getElementById(`mech-btn-bad-${key}`);
+      const card = document.getElementById(`mech-card-${key}`);
+      const itemMeta = MECHANICAL_ITEMS.find(m => m.key === key);
+      const prefixo = document.getElementById('inp-prefixo')?.value || '';
+
+      if (okBtn && badBtn) {
+        if (status === 'Conforme') {
+          okBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-emerald-700 text-white border border-emerald-800 shadow-sm transition';
+          badBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#F2F3F5] hover:bg-red-50 text-[#444549] hover:text-red-700 border border-[#D5D6DA] transition';
+        } else {
+          okBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#F2F3F5] hover:bg-emerald-50 text-[#444549] hover:text-emerald-800 border border-[#D5D6DA] transition';
+          badBtn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-red-700 text-white border border-red-800 shadow-sm transition';
+        }
+      }
+
+      if (card) card.classList.remove('border-red-500', 'bg-red-50');
+      renderItemRepeatAlert(
+        `repeat-alert-mech-${key}`,
+        prefixo,
+        'mechanical',
+        key,
+        itemMeta?.label || key,
+        status === 'Avaria'
+      );
+      refreshObservacoesState();
+    };
+
+    window.setLightingStatus = (key, status) => {
+      formState.lighting[key] = status;
+      const okBtn = document.getElementById(`light-btn-ok-${key}`);
+      const badBtn = document.getElementById(`light-btn-bad-${key}`);
+      const row = document.getElementById(`light-row-${key}`);
+      const itemMeta = LIGHTING_ITEMS.find(l => l.key === key);
+      const prefixo = document.getElementById('inp-prefixo')?.value || '';
+
+      if (okBtn && badBtn) {
+        if (status === 'Conforme') {
+          okBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white border border-emerald-800 transition';
+          badBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white hover:bg-red-50 text-[#444549] hover:text-red-700 border border-[#D5D6DA] transition';
+        } else {
+          okBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white hover:bg-emerald-50 text-[#444549] hover:text-emerald-800 border border-[#D5D6DA] transition';
+          badBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-red-700 text-white border border-red-800 transition';
+        }
+      }
+
+      if (row) row.classList.remove('border-red-500', 'bg-red-50');
+      renderItemRepeatAlert(
+        `repeat-alert-light-${key}`,
+        prefixo,
+        'lighting',
+        key,
+        itemMeta?.label || key,
+        status === 'Avaria'
+      );
+      refreshObservacoesState();
+    };
+
+    function buildFormUI() {
+      const mechGrid = document.getElementById('mechanical-grid');
+      if (mechGrid) {
+        mechGrid.innerHTML = MECHANICAL_ITEMS.map(item => `
+          <div id="mech-card-${item.key}" class="rounded-2xl border-2 border-[#D5D6DA] bg-[#F2F3F5]/60 p-4 space-y-3 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-sm text-[#1D1E22]">${item.label} <span class="text-red-600">*</span></h3>
+                <p class="text-[11px] font-semibold text-[#5D5E60]">${item.photoHint}</p>
+              </div>
+              <span id="photo-badge-${item.photoIndex}" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#E8E9EC] text-[#5D5E60] shrink-0">
+                Pendente
+              </span>
+            </div>
+
+            <div>
+              <div class="flex items-center gap-2">
+                <button id="mech-btn-ok-${item.key}" type="button" onclick="window.setMechanicalStatus('${item.key}', 'Conforme')"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-white hover:bg-emerald-50 text-[#444549] hover:text-emerald-800 border border-[#D5D6DA] transition">
+                  Conforme
+                </button>
+                <button id="mech-btn-bad-${item.key}" type="button" onclick="window.setMechanicalStatus('${item.key}', 'Avaria')"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-white hover:bg-red-50 text-[#444549] hover:text-red-700 border border-[#D5D6DA] transition">
+                  Avaria
+                </button>
+              </div>
+              <div id="repeat-alert-mech-${item.key}" class="hidden"></div>
+            </div>
+
+            <div class="rounded-xl overflow-hidden bg-white border border-[#D5D6DA]">
+              <img id="photo-preview-${item.photoIndex}" src="" alt="${item.photoHint}"
+                onclick="window.openPhotoZoom(${item.photoIndex})"
+                class="hidden w-full h-36 object-cover cursor-zoom-in" />
+              <div id="photo-empty-${item.photoIndex}" class="h-28 flex flex-col items-center justify-center text-center px-3 text-[#5D5E60]">
+                <span class="text-xs font-bold">Foto ${item.photoIndex + 1} obrigatória pela câmera</span>
+                <span class="text-[10px]">Envio pela galeria bloqueado</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="window.openLiveCamera(${item.photoIndex}, '${escapeHtml(item.photoHint)}')"
+              class="w-full py-2.5 px-3.5 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-white font-extrabold text-xs flex items-center justify-center gap-2 border-b-2 border-[#FFE600] transition">
+              <svg class="w-4 h-4 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span id="photo-btn-label-${item.photoIndex}">Capturar Foto ao Vivo</span>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      const lightList = document.getElementById('lighting-list');
+      if (lightList) {
+        lightList.innerHTML = LIGHTING_ITEMS.map(item => `
+          <div id="light-row-${item.key}" class="p-3 rounded-xl bg-[#F2F3F5] border border-[#D5D6DA] transition">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span class="text-xs sm:text-sm font-bold text-[#1D1E22]">${item.label}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="light-btn-ok-${item.key}" type="button" onclick="window.setLightingStatus('${item.key}', 'Conforme')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white hover:bg-emerald-50 text-[#444549] hover:text-emerald-800 border border-[#D5D6DA] transition">
+                  Conforme
+                </button>
+                <button id="light-btn-bad-${item.key}" type="button" onclick="window.setLightingStatus('${item.key}', 'Avaria')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white hover:bg-red-50 text-[#444549] hover:text-red-700 border border-[#D5D6DA] transition">
+                  Avaria
+                </button>
+              </div>
+            </div>
+            <div id="repeat-alert-light-${item.key}" class="hidden"></div>
+          </div>
+        `).join('');
+      }
+
+      const vehGrid = document.getElementById('vehicle-photos-grid');
+      if (vehGrid) {
+        vehGrid.innerHTML = VEHICLE_PHOTOS.map(vp => `
+          <div id="vehicle-card-${vp.photoIndex}" class="rounded-2xl border-2 border-[#D5D6DA] bg-[#F2F3F5]/60 p-4 space-y-3 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-extrabold text-sm text-[#1D1E22]">${vp.hint} <span class="text-red-600">*</span></h4>
+                <p class="text-[11px] text-[#5D5E60]">Faróis alto e baixo, pisca, luz auxiliar e giroflex ligados</p>
+              </div>
+              <span id="photo-badge-${vp.photoIndex}" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#E8E9EC] text-[#5D5E60] shrink-0">
+                Pendente
+              </span>
+            </div>
+
+            <div class="rounded-xl overflow-hidden bg-white border border-[#D5D6DA]">
+              <img id="photo-preview-${vp.photoIndex}" src="" alt="${vp.hint}"
+                onclick="window.openPhotoZoom(${vp.photoIndex})"
+                class="hidden w-full h-40 object-cover cursor-zoom-in" />
+              <div id="photo-empty-${vp.photoIndex}" class="h-32 flex flex-col items-center justify-center text-center px-3 text-[#5D5E60]">
+                <span class="text-xs font-bold">Foto ${vp.photoIndex + 1} obrigatória pela câmera</span>
+                <span class="text-[10px]">Envio pela galeria bloqueado</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="window.openLiveCamera(${vp.photoIndex}, '${escapeHtml(vp.hint)}')"
+              class="w-full py-2.5 px-3.5 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-white font-extrabold text-xs flex items-center justify-center gap-2 border-b-2 border-[#FFE600] transition">
+              <svg class="w-4 h-4 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span id="photo-btn-label-${vp.photoIndex}">Capturar Foto ao Vivo</span>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      refreshPhotoProgress();
+      refreshObservacoesState();
+    }
+
+    window.switchMainView = async (view) => {
+      const secForm = document.getElementById('section-form');
+      const secMgr = document.getElementById('section-manager');
+      const btnForm = document.getElementById('btn-nav-form');
+      const btnMgr = document.getElementById('btn-nav-manager');
+
+      if (view === 'manager') {
+        secForm.classList.add('hidden');
+        secMgr.classList.remove('hidden');
+        if (btnMgr) {
+          btnMgr.className = 'relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-[#FFE600] text-[#1D1E22] border border-[#E0A80B] shadow transition';
+        }
+        if (btnForm) {
+          btnForm.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-[#1D1E22] hover:bg-[#444549] text-white border border-[#D5D6DA]/40 transition';
+        }
+        await reloadAllData(false);
+        if (authenticatedManager) {
+          window.renderDiariosDashboard();
+          renderManagersList();
+          renderApprovedUsersList();
+          renderUserRequestsPanel();
+        }
+      } else {
+        secMgr.classList.add('hidden');
+        secForm.classList.remove('hidden');
+        syncOperadorGateUI();
+        if (btnForm) {
+          btnForm.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-[#FFE600] text-[#1D1E22] border border-[#E0A80B] shadow transition';
+        }
+        if (btnMgr) {
+          btnMgr.className = 'relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-[#1D1E22] hover:bg-[#444549] text-white border border-[#D5D6DA]/40 transition';
+        }
+      }
+    };
+
+    // ==================== SINALIZAÇÃO DE AVARIAS / ALTERAÇÕES ====================
+    function playAvariaTone() {
+      if (!alertSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const freqs = [660, 880];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = f;
+          const start = ctx.currentTime + idx * 0.16;
+          gain.gain.setValueAtTime(0.08, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.15);
+        });
+        setTimeout(() => ctx.close().catch(() => {}), 600);
+      } catch (_) {}
+    }
+
+    window.toggleAlertSound = () => {
+      alertSoundEnabled = !alertSoundEnabled;
+      const lbl = document.getElementById('sound-alert-label');
+      if (lbl) lbl.textContent = alertSoundEnabled ? 'Som: Ligado' : 'Som: Mudo';
+      toast(alertSoundEnabled ? 'Sinal sonoro de avaria ativado.' : 'Sinal sonoro de avaria silenciado.', 'info');
+    };
+
+    window.filterOnlyAvarias = () => {
+      window.setArchiveScope('active');
+      const sel = document.getElementById('flt-status');
+      if (sel) {
+        sel.value = 'Avaria';
+        window.renderDiariosDashboard();
+      }
+    };
+
+    function updateAvariaSignals(playSoundForNew = false) {
+      const avarias = cachedDiarios.filter(d => isRecordAvaria(d));
+      const pendentes = avarias.filter(d => !d.cienciaGestor && !d.avariaSolucionada);
+
+      const navBadge = document.getElementById('nav-avaria-badge');
+      if (navBadge) {
+        if (pendentes.length > 0) {
+          navBadge.textContent = `${pendentes.length} Avaria${pendentes.length > 1 ? 's' : ''}`;
+          navBadge.className = 'hidden -top-2 -right-2 absolute sm:static sm:ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white border border-[#FFE600] animate-pulse';
+          navBadge.classList.remove('hidden');
+        } else if (avarias.some(d => !d.avariaSolucionada)) {
+          const emAcompanhamento = avarias.filter(d => !d.avariaSolucionada).length;
+          navBadge.textContent = `${emAcompanhamento} Avaria${emAcompanhamento > 1 ? 's' : ''}`;
+          navBadge.className = 'hidden -top-2 -right-2 absolute sm:static sm:ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white border border-[#FFE600]';
+          navBadge.classList.remove('hidden');
+        } else {
+          navBadge.classList.add('hidden');
+        }
+      }
+
+      const banner = document.getElementById('manager-avaria-banner');
+      const bannerTitle = document.getElementById('manager-avaria-banner-title');
+      const bannerList = document.getElementById('manager-avaria-banner-list');
+
+      if (banner && bannerTitle && bannerList) {
+        if (pendentes.length > 0) {
+          banner.classList.remove('hidden');
+          bannerTitle.textContent = `${pendentes.length} registro(s) com avaria aguardando ciência ou solução!`;
+          bannerList.textContent = pendentes
+            .slice(0, 4)
+            .map(d => `VTR ${d.prefixo} (${(d.alteracoes || ['Alteração constatada']).join(', ')})`)
+            .join(' • ');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      let hasNewAvaria = false;
+      avarias.forEach(d => {
+        if (!knownAvariaIds.has(d.id)) {
+          knownAvariaIds.add(d.id);
+          if (playSoundForNew && !d.cienciaGestor && !d.avariaSolucionada) {
+            hasNewAvaria = true;
+          }
+        }
+      });
+
+      if (hasNewAvaria) {
+        playAvariaTone();
+        toast(`ALERTA (${SYSTEM_NAME}): Novo registro com avaria ou alteração!`, 'error');
+      }
+    }
+
+    function findRecordById(recordId) {
+      const activeMatch = cachedDiarios.find(d => d.id === recordId);
+      if (activeMatch) return { record: activeMatch, isArchived: false };
+      const archivedMatch = cachedArchivedDiarios.find(d => d.id === recordId);
+      if (archivedMatch) return { record: archivedMatch, isArchived: true };
+      return null;
+    }
+
+    async function persistRecordUpdate(recordId, isArchived, patchObj) {
+      const storeName = isArchived ? 'arquivados' : 'diarios_bordo';
+      const colName = isArchived ? 'diarios_arquivados' : 'diarios_bordo';
+      const current = isArchived
+        ? cachedArchivedDiarios.find(d => d.id === recordId)
+        : cachedDiarios.find(d => d.id === recordId);
+
+      if (!current) return;
+
+      if (storageMode === 'firebase' && db) {
+        try {
+          await updateDoc(doc(db, colName, recordId), patchObj);
+          return;
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      await openLocalIndexedDB();
+      await idbPut(storeName, {
+        ...current,
+        ...patchObj
+      });
+    }
+
+    window.acknowledgeAvaria = async (diarioId) => {
+      const found = findRecordById(diarioId);
+      if (!found) return;
+
+      const gestorNome = authenticatedManager
+        ? `${authenticatedManager.rank || ''} ${authenticatedManager.name}`.trim()
+        : `Gestor ${SYSTEM_NAME}`;
+      const cienciaEm = formatDateTimeBR(new Date());
+
+      await persistRecordUpdate(diarioId, found.isArchived, {
+        cienciaGestor: true,
+        cienciaGestorPor: gestorNome,
+        cienciaGestorEm: cienciaEm
+      });
+
+      await reloadAllData(false);
+      if (!document.getElementById('detail-modal').classList.contains('hidden')) {
+        await window.inspectDiarioModal(diarioId);
+      }
+      toast(`Ciência registrada para VTR ${found.record.prefixo}.`, 'success');
+    };
+
+    window.acknowledgeAllAvarias = async () => {
+      const pendentes = cachedDiarios.filter(d => isRecordAvaria(d) && !d.cienciaGestor && !d.avariaSolucionada);
+      if (pendentes.length === 0) return;
+      for (const item of pendentes) {
+        await window.acknowledgeAvaria(item.id);
+      }
+    };
+
+    // ==================== SOLUCIONAR AVARIA ====================
+    window.openSolveAvariaModal = (diarioId) => {
+      const found = findRecordById(diarioId);
+      if (!found) return;
+
+      const d = found.record;
+      document.getElementById('solve-avaria-diario-id').value = diarioId;
+      document.getElementById('solve-avaria-title').textContent = `Solucionar Avaria • VTR ${d.prefixo}`;
+      document.getElementById('solve-avaria-nota').value = d.avariaSolucaoNota || '';
+      document.getElementById('solve-avaria-error').classList.add('hidden');
+
+      const altList = Array.isArray(d.alteracoes) && d.alteracoes.length > 0
+        ? d.alteracoes.join(' • ')
+        : 'Alteração constatada na inspeção';
+
+      document.getElementById('solve-avaria-summary').innerHTML = `
+        <p class="font-black text-[#1D1E22]">Protocolo: <span class="font-mono">${escapeHtml(d.protocol || d.id)}</span> • Registrado em ${escapeHtml(d.dataHoraRegistro || '-')}</p>
+        <p class="font-bold text-red-700">Itens com avaria: ${escapeHtml(altList)}</p>
+        ${d.observacoes ? `<p class="text-[#444549]">Relato do militar: ${escapeHtml(d.observacoes)}</p>` : ''}
+      `;
+
+      document.getElementById('solve-avaria-modal').classList.remove('hidden');
+    };
+
+    window.closeSolveAvariaModal = () => {
+      document.getElementById('solve-avaria-modal').classList.add('hidden');
+      document.getElementById('solve-avaria-error').classList.add('hidden');
+    };
+
+    document.getElementById('solve-avaria-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const diarioId = document.getElementById('solve-avaria-diario-id').value;
+      const nota = document.getElementById('solve-avaria-nota').value.trim();
+      const errBox = document.getElementById('solve-avaria-error');
+      errBox.classList.add('hidden');
+
+      if (!nota) {
+        errBox.textContent = 'Descreva a providência ou manutenção realizada para solucionar a avaria.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const found = findRecordById(diarioId);
+      if (!found) return;
+
+      const gestorNome = authenticatedManager
+        ? `${authenticatedManager.rank || ''} ${authenticatedManager.name}`.trim()
+        : `Gestor ${SYSTEM_NAME}`;
+      const solucionadaEm = formatDateTimeBR(new Date());
+
+      try {
+        await persistRecordUpdate(diarioId, found.isArchived, {
+          avariaSolucionada: true,
+          avariaSolucionadaPor: gestorNome,
+          avariaSolucionadaEm: solucionadaEm,
+          avariaSolucaoNota: nota,
+          cienciaGestor: true,
+          cienciaGestorPor: found.record.cienciaGestorPor || gestorNome,
+          cienciaGestorEm: found.record.cienciaGestorEm || solucionadaEm
+        });
+
+        window.closeSolveAvariaModal();
+        await reloadAllData(false);
+        if (!document.getElementById('detail-modal').classList.contains('hidden')) {
+          await window.inspectDiarioModal(diarioId);
+        }
+        toast(`Avaria solucionada na VTR ${found.record.prefixo}!`, 'success');
+      } catch (err) {
+        console.error('Erro ao solucionar avaria:', err);
+        errBox.textContent = 'Não foi possível salvar a solução da avaria.';
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    // ==================== ARQUIVAR / DESARQUIVAR REGISTROS ====================
+    window.archiveDiarioRecord = async (diarioId) => {
+      const found = findRecordById(diarioId);
+      if (!found || found.isArchived) return;
+
+      const gestorNome = authenticatedManager
+        ? `${authenticatedManager.rank || ''} ${authenticatedManager.name}`.trim()
+        : `Gestor ${SYSTEM_NAME}`;
+      const arquivadoEm = formatDateTimeBR(new Date());
+
+      const archivedPayload = {
+        ...found.record,
+        arquivado: true,
+        arquivadoPor: gestorNome,
+        arquivadoEm
+      };
+
+      try {
+        if (storageMode === 'firebase' && db) {
+          try {
+            await setDoc(doc(db, 'diarios_arquivados', diarioId), archivedPayload);
+            await deleteDoc(doc(db, 'diarios_bordo', diarioId));
+            await reloadAllData(false);
+            toast(`Registro da VTR ${found.record.prefixo} arquivado.`, 'info');
+            return;
+          } catch (err) {
+            if (isPermissionError(err)) {
+              await fallbackToLocalStorageMode();
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        await openLocalIndexedDB();
+        await idbPut('arquivados', archivedPayload);
+        await idbDelete('diarios_bordo', diarioId);
+        await reloadAllData(false);
+        toast(`Registro da VTR ${found.record.prefixo} arquivado.`, 'info');
+      } catch (err) {
+        console.error('Erro ao arquivar registro:', err);
+        toast('Não foi possível arquivar o registro.', 'error');
+      }
+    };
+
+    window.unarchiveDiarioRecord = async (diarioId) => {
+      const found = findRecordById(diarioId);
+      if (!found || !found.isArchived) return;
+
+      const restoredPayload = {
+        ...found.record,
+        arquivado: false,
+        desarquivadoEm: formatDateTimeBR(new Date())
+      };
+
+      try {
+        if (storageMode === 'firebase' && db) {
+          try {
+            await setDoc(doc(db, 'diarios_bordo', diarioId), restoredPayload);
+            await deleteDoc(doc(db, 'diarios_arquivados', diarioId));
+            await reloadAllData(false);
+            toast(`Registro da VTR ${found.record.prefixo} restaurado para Ativos.`, 'success');
+            return;
+          } catch (err) {
+            if (isPermissionError(err)) {
+              await fallbackToLocalStorageMode();
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        await openLocalIndexedDB();
+        await idbPut('diarios_bordo', restoredPayload);
+        await idbDelete('arquivados', diarioId);
+        await reloadAllData(false);
+        toast(`Registro da VTR ${found.record.prefixo} restaurado para Ativos.`, 'success');
+      } catch (err) {
+        console.error('Erro ao restaurar registro:', err);
+        toast('Não foi possível restaurar o registro.', 'error');
+      }
+    };
+
+    // ==================== CÂMERA AO VIVO + MARCA D'ÁGUA ====================
+    window.openLiveCamera = async (photoIndex, label) => {
+      currentPhotoIndex = photoIndex;
+      currentPhotoLabel = label;
+      cameraFacingMode = 'environment';
+
+      requestAuditGPSInBackground();
+      document.getElementById('camera-slot-title').textContent = label;
+      document.getElementById('camera-error-overlay').classList.add('hidden');
+      document.getElementById('camera-modal').classList.remove('hidden');
+
+      await startVideoFeed(cameraFacingMode);
+    };
+
+    async function startVideoFeed(facingMode) {
+      stopVideoFeed();
+
+      const videoEl = document.getElementById('camera-video');
+      const errOverlay = document.getElementById('camera-error-overlay');
+      const errDesc = document.getElementById('camera-error-desc');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        errDesc.textContent = 'Câmera não detectada neste navegador ou dispositivo. A captura exige câmera ao vivo.';
+        errOverlay.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        videoEl.srcObject = mediaStream;
+        await videoEl.play();
+        errOverlay.classList.add('hidden');
+      } catch (err) {
+        errDesc.textContent = err.name === 'NotAllowedError'
+          ? 'Permissão de câmera negada. Libere o acesso à câmera nas configurações do navegador para capturar a foto.'
+          : 'Não foi possível iniciar a câmera ao vivo neste dispositivo.';
+        errOverlay.classList.remove('hidden');
+      }
+    }
+
+    function stopVideoFeed() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+    }
+
+    function applyWatermarkAndSave(drawSourceFn) {
+      const canvas = document.getElementById('camera-canvas');
+      const w = canvas.width || 1024;
+      const h = canvas.height || 576;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      drawSourceFn(ctx, w, h);
+
+      const now = new Date();
+      const dateTimeStr = formatDateTimeBR(now);
+      const prefixoVal = (document.getElementById('inp-prefixo').value || 'N/I').trim();
+      const militarVal = (document.getElementById('inp-policial').value || 'Militar N/I').trim();
+      const gpsVal = lastKnownGPS || 'GPS em segundo plano / N/D';
+
+      const line1 = `${SYSTEM_NAME} • 20º Batalhão • PMPR | VTR: ${prefixoVal} | Militar: ${militarVal}`;
+      const line2 = `${currentPhotoLabel} | ${dateTimeStr} | GPS: ${gpsVal} | Criador: ${CREATOR_SIGNATURE}`;
+
+      const barH = Math.max(56, Math.round(h * 0.125));
+      ctx.fillStyle = 'rgba(29, 30, 34, 0.90)';
+      ctx.fillRect(0, h - barH, w, barH);
+
+      ctx.fillStyle = '#E0A80B';
+      ctx.fillRect(0, h - barH, w, 4);
+
+      const fontSize = Math.max(11, Math.round(w * 0.015));
+      ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+      ctx.textBaseline = 'middle';
+
+      ctx.fillStyle = '#FFE600';
+      ctx.fillText(line1, 14, h - barH * 0.67);
+
+      ctx.fillStyle = '#F2F3F5';
+      ctx.fillText(line2, 14, h - barH * 0.28);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      formState.photos[currentPhotoIndex] = dataUrl;
+
+      updatePhotoCardUI(currentPhotoIndex, dataUrl);
+      refreshPhotoProgress();
+      window.closeCameraModal();
+      toast('Foto capturada ao vivo com marca d\'água!', 'success');
+    }
+
+    window.toggleCameraFacing = async () => {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      await startVideoFeed(cameraFacingMode);
+    };
+
+    window.closeCameraModal = () => {
+      stopVideoFeed();
+      document.getElementById('camera-modal').classList.add('hidden');
+    };
+
+    window.captureLivePhoto = () => {
+      const videoEl = document.getElementById('camera-video');
+      if (!videoEl.videoWidth || !videoEl.videoHeight) {
+        toast('Aguarde o vídeo da câmera carregar antes de capturar.', 'info');
+        return;
+      }
+
+      const canvas = document.getElementById('camera-canvas');
+      const maxWidth = 1024;
+      const scale = Math.min(1, maxWidth / videoEl.videoWidth);
+      canvas.width = Math.round(videoEl.videoWidth * scale);
+      canvas.height = Math.round(videoEl.videoHeight * scale);
+
+      applyWatermarkAndSave((ctx, w, h) => {
+        ctx.drawImage(videoEl, 0, 0, w, h);
+      });
+    };
+
+    function updatePhotoCardUI(idx, dataUrl) {
+      const img = document.getElementById(`photo-preview-${idx}`);
+      const empty = document.getElementById(`photo-empty-${idx}`);
+      const badge = document.getElementById(`photo-badge-${idx}`);
+      const btnLbl = document.getElementById(`photo-btn-label-${idx}`);
+
+      if (img && empty) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+      }
+      if (badge) {
+        badge.textContent = 'Capturada';
+        badge.className = 'text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+      }
+      if (btnLbl) {
+        btnLbl.textContent = 'Refazer Foto ao Vivo';
+      }
+
+      const mechItem = MECHANICAL_ITEMS.find(m => m.photoIndex === idx);
+      const cardEl = mechItem
+        ? document.getElementById(`mech-card-${mechItem.key}`)
+        : document.getElementById(`vehicle-card-${idx}`);
+
+      if (cardEl) {
+        cardEl.classList.remove('border-red-500', 'bg-red-50');
+        cardEl.classList.add('border-[#E0A80B]');
+      }
+    }
+
+    window.openPhotoZoom = (idx) => {
+      const src = formState.photos[idx];
+      if (!src) return;
+      document.getElementById('lightbox-image').src = src;
+      document.getElementById('lightbox-title').textContent = ALL_PHOTO_SLOTS[idx]?.label || 'Foto';
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    };
+
+    window.openUrlZoom = (src, title) => {
+      document.getElementById('lightbox-image').src = src;
+      document.getElementById('lightbox-title').textContent = title;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    };
+
+    window.closeLightbox = () => {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    };
+
+    // ==================== ENVIO DO FORMULÁRIO ====================
+    document.getElementById('diario-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!authenticatedOperador) {
+        toast('Faça login com seu RG com dígito e senha para registrar.', 'error');
+        syncOperadorGateUI();
+        return;
+      }
+
+      const missing = [];
+      let firstInvalid = null;
+
+      const validateText = (id, label, onlyDigits = false) => {
+        const el = document.getElementById(id);
+        let val = el.value.trim();
+        if (onlyDigits) {
+          val = val.replace(/\D/g, '');
+          el.value = val;
+        }
+        if (!val) {
+          el.classList.add('border-red-500', 'bg-red-50');
+          missing.push(label);
+          if (!firstInvalid) firstInvalid = el;
+        } else {
+          el.classList.remove('border-red-500', 'bg-red-50');
+        }
+        return val;
+      };
+
+      const policial = validateText('inp-policial', 'Posto / Graduação e Nome');
+      const prefixo = validateText('inp-prefixo', 'Prefixo da Viatura', true);
+      const km = validateText('inp-km', 'Quilometragem Atual (KM)', true);
+      const rg = validateText('inp-rg', 'RG com Dígito (Somente Números)', true);
+      const observacoes = document.getElementById('inp-observacoes').value.trim();
+
+      MECHANICAL_ITEMS.forEach(item => {
+        const card = document.getElementById(`mech-card-${item.key}`);
+        const hasStatus = Boolean(formState.mechanical[item.key]);
+        const hasPhoto = Boolean(formState.photos[item.photoIndex]);
+        if (!hasStatus || !hasPhoto) {
+          card.classList.add('border-red-500', 'bg-red-50');
+          if (!hasStatus) missing.push(`Status: ${item.label}`);
+          if (!hasPhoto) missing.push(`Foto ${item.photoIndex + 1}: ${item.label}`);
+          if (!firstInvalid) firstInvalid = card;
+        }
+      });
+
+      LIGHTING_ITEMS.forEach(item => {
+        if (!formState.lighting[item.key]) {
+          const row = document.getElementById(`light-row-${item.key}`);
+          row.classList.add('border-red-500', 'bg-red-50');
+          missing.push(`Iluminação: ${item.label}`);
+          if (!firstInvalid) firstInvalid = row;
+        }
+      });
+
+      VEHICLE_PHOTOS.forEach(vp => {
+        if (!formState.photos[vp.photoIndex]) {
+          const card = document.getElementById(`vehicle-card-${vp.photoIndex}`);
+          card.classList.add('border-red-500', 'bg-red-50');
+          missing.push(`Foto ${vp.photoIndex + 1}: ${vp.label}`);
+          if (!firstInvalid) firstInvalid = card;
+        }
+      });
+
+      if (hasAlteration() && !observacoes) {
+        const obsBlock = document.getElementById('block-observacoes');
+        obsBlock.classList.add('border-red-500');
+        missing.push('Observações / Alterações Constatadas');
+        if (!firstInvalid) firstInvalid = obsBlock;
+      }
+
+      if (missing.length > 0) {
+        toast(`Preencha os ${missing.length} item(ns) obrigatório(s) destacado(s).`, 'error');
+        if (firstInvalid) firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      const now = new Date();
+      const dataHoraFormatada = formatDateTimeBR(now);
+      const dateISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const protocol = `SISCAMV-20BPM-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      const { statusGeral, alteracoes } = computeInspectionResult(formState.mechanical, formState.lighting);
+
+      const recordData = {
+        sistema: SYSTEM_NAME,
+        sistemaNomeCompleto: SYSTEM_FULL_NAME,
+        unidade: '20º Batalhão',
+        criadorSistema: CREATOR_SIGNATURE,
+        protocol,
+        prefixo,
+        km: Number(km),
+        dataHoraRegistro: dataHoraFormatada,
+        dateISO,
+        timestampMs: now.getTime(),
+        policial,
+        rg,
+        operadorAutenticadoRg: authenticatedOperador.rg,
+        mechanical: { ...formState.mechanical },
+        lighting: { ...formState.lighting },
+        observacoes,
+        statusGeral,
+        alteracoes,
+        avariaSolucionada: false,
+        arquivado: false,
+        totalFotos: TOTAL_PHOTOS
+      };
+
+      const btn = document.getElementById('btn-submit-form');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `
+        <svg class="w-5 h-5 animate-spin text-[#FFE600]" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+        <span>Gravando no ${SYSTEM_NAME} (${TOTAL_PHOTOS} Fotos)...</span>
+      `;
+
+      try {
+        await saveDiarioRecord(recordData, [...formState.photos]);
+        if (recordData.statusGeral !== 'Conforme') {
+          playAvariaTone();
+        }
+        document.getElementById('modal-protocol-code').textContent = protocol;
+        document.getElementById('modal-protocol-datetime').textContent = `Registrado em ${dataHoraFormatada}`;
+        document.getElementById('protocol-modal').classList.remove('hidden');
+        resetFormAfterSubmit();
+      } catch (err) {
+        console.error('Erro ao salvar registro:', err);
+        toast(`Erro ao registrar no ${SYSTEM_NAME}. Tente novamente.`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    });
+
+    function computeInspectionResult(mech, light) {
+      const alteracoes = [];
+      MECHANICAL_ITEMS.forEach(m => {
+        if (mech[m.key] && mech[m.key] !== 'Conforme') {
+          alteracoes.push(`${m.label}: ${mech[m.key]}`);
+        }
+      });
+      LIGHTING_ITEMS.forEach(l => {
+        if (light[l.key] && light[l.key] !== 'Conforme') {
+          alteracoes.push(`${l.label}: ${light[l.key]}`);
+        }
+      });
+      return {
+        statusGeral: alteracoes.length > 0 ? 'Avaria' : 'Conforme',
+        alteracoes
+      };
+    }
+
+    function resetFormAfterSubmit() {
+      document.getElementById('diario-form').reset();
+      document.getElementById('inp-data-hora').value = formatDateTimeBR(new Date());
+      if (authenticatedOperador) {
+        document.getElementById('inp-rg').value = authenticatedOperador.rg;
+        const fullDisplay = `${authenticatedOperador.rank || ''} ${authenticatedOperador.fullName || authenticatedOperador.name || ''}`.trim();
+        if (fullDisplay) document.getElementById('inp-policial').value = fullDisplay;
+      }
+      formState.mechanical = {};
+      formState.lighting = {};
+      formState.photos = Array(TOTAL_PHOTOS).fill(null);
+
+      for (let i = 0; i < TOTAL_PHOTOS; i++) {
+        const img = document.getElementById(`photo-preview-${i}`);
+        const empty = document.getElementById(`photo-empty-${i}`);
+        const badge = document.getElementById(`photo-badge-${i}`);
+        const btnLbl = document.getElementById(`photo-btn-label-${i}`);
+        if (img) { img.src = ''; img.classList.add('hidden'); }
+        if (empty) empty.classList.remove('hidden');
+        if (badge) {
+          badge.textContent = 'Pendente';
+          badge.className = 'text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#E8E9EC] text-[#5D5E60] shrink-0';
+        }
+        if (btnLbl) btnLbl.textContent = 'Capturar Foto ao Vivo';
+      }
+
+      document.querySelectorAll('[id^="mech-card-"], [id^="vehicle-card-"], [id^="light-row-"]').forEach(el => {
+        el.classList.remove('border-[#E0A80B]', 'border-red-500', 'bg-red-50');
+      });
+
+      window.refreshAllRepeatAvariaAlerts();
+      refreshPhotoProgress();
+      refreshObservacoesState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.closeProtocolModal = () => {
+      document.getElementById('protocol-modal').classList.add('hidden');
+    };
+
+    // ==================== CAMADA DE PERSISTÊNCIA (FIREBASE + INDEXEDDB) ====================
+    function isPermissionError(err) {
+      if (!err) return false;
+      const code = String(err.code || '').toLowerCase();
+      const msg = String(err.message || '').toLowerCase();
+      return code.includes('permission-denied') || msg.includes('missing or insufficient permissions');
+    }
+
+    async function fallbackToLocalStorageMode(reasonMessage = '') {
+      if (storageMode !== 'local') {
+        storageMode = 'local';
+        db = null;
+        auth = null;
+        if (!idb) {
+          idb = await openLocalIndexedDB();
+        }
+        const badge = document.getElementById('connection-badge');
+        if (badge) {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#FFE600]"></span> IndexedDB Local`;
+        }
+        if (reasonMessage) {
+          toast(reasonMessage, 'info');
+        }
+      }
+    }
+
+    function openLocalIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!idb) {
+          const req = indexedDB.open('SisCAMV_20BPM_DB', 5);
+          req.onupgradeneeded = (ev) => {
+            const database = ev.target.result;
+            if (!database.objectStoreNames.contains('diarios_bordo')) {
+              database.createObjectStore('diarios_bordo', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('arquivados')) {
+              database.createObjectStore('arquivados', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('fotos')) {
+              database.createObjectStore('fotos', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('gestores')) {
+              database.createObjectStore('gestores', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('solicitacoes_gestores')) {
+              database.createObjectStore('solicitacoes_gestores', { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains('usuarios_operacionais')) {
+              database.createObjectStore('usuarios_operacionais', { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => {
+            idb = req.result;
+            resolve(idb);
+          };
+          req.onerror = () => reject(req.error);
+        } else {
+          resolve(idb);
+        }
+      });
+    }
+
+    function idbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        if (!idb) {
+          reject(new Error('IndexedDB não inicializado.'));
+          return;
+        }
+        const tx = idb.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        if (!idb) {
+          reject(new Error('IndexedDB não inicializado.'));
+          return;
+        }
+        const tx = idb.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        if (!idb) {
+          reject(new Error('IndexedDB não inicializado.'));
+          return;
+        }
+        const tx = idb.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        if (!idb) {
+          reject(new Error('IndexedDB não inicializado.'));
+          return;
+        }
+        const tx = idb.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function saveDiarioRecord(recordData, photosArray) {
+      if (storageMode === 'firebase' && db) {
+        try {
+          const colRef = collection(db, 'diarios_bordo');
+          const docRef = await addDoc(colRef, {
+            ...recordData,
+            createdAt: serverTimestamp()
+          });
+
+          const writes = photosArray.map((dataUrl, idx) => {
+            const photoRef = doc(db, 'diarios_bordo', docRef.id, 'fotos', `foto_${idx}`);
+            return setDoc(photoRef, {
+              index: idx,
+              label: ALL_PHOTO_SLOTS[idx].label,
+              dataUrl
+            });
+          });
+          await Promise.all(writes);
+          await reloadAllData();
+          return;
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      await openLocalIndexedDB();
+      const id = `local_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+      await idbPut('diarios_bordo', { id, ...recordData });
+      const photoWrites = photosArray.map((dataUrl, i) => idbPut('fotos', {
+        id: `${id}_foto_${i}`,
+        diarioId: id,
+        index: i,
+        label: ALL_PHOTO_SLOTS[i].label,
+        dataUrl
+      }));
+      await Promise.all(photoWrites);
+      await reloadAllData();
+    }
+
+    async function loadPhotosForDiario(diarioId) {
+      const result = Array(TOTAL_PHOTOS).fill(null);
+      if (storageMode === 'firebase' && db) {
+        try {
+          const fotosSnap = await getDocs(collection(db, 'diarios_bordo', diarioId, 'fotos'));
+          fotosSnap.docs.forEach(d => {
+            const data = d.data();
+            if (typeof data.index === 'number' && data.index < TOTAL_PHOTOS) {
+              result[data.index] = data;
+            }
+          });
+          return result;
+        } catch (err) {
+          if (!isPermissionError(err)) {
+            throw err;
+          }
+          await fallbackToLocalStorageMode();
+        }
+      }
+
+      await openLocalIndexedDB();
+      const items = await Promise.all(
+        Array.from({ length: TOTAL_PHOTOS }, (_, i) => idbGet('fotos', `${diarioId}_foto_${i}`))
+      );
+      items.forEach((item, i) => {
+        if (item) result[i] = item;
+      });
+      return result;
+    }
+
+    async function reloadAllData(notifyNewAvarias = true) {
+      if (storageMode === 'firebase' && db) {
+        try {
+          const q = query(collection(db, 'diarios_bordo'), orderBy('timestampMs', 'desc'));
+          const snap = await getDocs(q);
+          cachedDiarios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          const archSnap = await getDocs(collection(db, 'diarios_arquivados'));
+          cachedArchivedDiarios = archSnap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+
+          const mgrSnap = await getDocs(collection(db, 'gestores'));
+          cachedManagers = mgrSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          const reqSnap = await getDocs(collection(db, 'solicitacoes_gestores'));
+          cachedRequests = reqSnap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+          const usersSnap = await getDocs(collection(db, 'usuarios_operacionais'));
+          cachedApprovedUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      if (storageMode === 'local') {
+        await openLocalIndexedDB();
+        const list = await idbGetAll('diarios_bordo');
+        cachedDiarios = list.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+        const archList = await idbGetAll('arquivados');
+        cachedArchivedDiarios = archList.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+        cachedManagers = await idbGetAll('gestores');
+        const reqList = await idbGetAll('solicitacoes_gestores');
+        cachedRequests = reqList.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        cachedApprovedUsers = await idbGetAll('usuarios_operacionais');
+      }
+
+      updateAvariaSignals(notifyNewAvarias);
+      updatePendingRequestBadges();
+      window.refreshAllRepeatAvariaAlerts();
+
+      if (authenticatedManager) {
+        window.renderDiariosDashboard();
+        renderManagersList();
+        renderApprovedUsersList();
+        renderUserRequestsPanel();
+      }
+    }
+
+    // ==================== AUTENTICAÇÃO E GESTORES (SHA-256) ====================
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function ensureDefaultManager() {
+      const initialUsername = 'tiago.antonio';
+      const initialPasswordHash = await sha256Hex('Taslog23@**');
+      const initialManagerDoc = {
+        rank: 'Gestor',
+        name: 'Tiago Antonio',
+        username: initialUsername,
+        passwordHash: initialPasswordHash,
+        isDefault: true
+      };
+
+      const defaultOperatorDoc = {
+        id: 'default_op_123456789',
+        rg: '123456789',
+        rank: 'Sd. QP PM',
+        fullName: 'Silva',
+        passwordHash: await sha256Hex('123456'),
+        status: 'ativo',
+        isDefault: true
+      };
+
+      await openLocalIndexedDB();
+      const localManagers = await idbGetAll('gestores');
+      if (!localManagers.some(m => (m.username || '').toLowerCase() === initialUsername)) {
+        await idbPut('gestores', { id: 'initial_gestor_tiago_antonio', ...initialManagerDoc });
+      }
+
+      const localUsers = await idbGetAll('usuarios_operacionais');
+      if (!localUsers.some(u => String(u.rg || '') === defaultOperatorDoc.rg)) {
+        await idbPut('usuarios_operacionais', defaultOperatorDoc);
+      }
+
+      if (storageMode === 'firebase' && db) {
+        try {
+          const mgrSnap = await getDocs(collection(db, 'gestores'));
+          if (!mgrSnap.docs.some(d => (d.data().username || '').toLowerCase() === initialUsername)) {
+            await setDoc(doc(db, 'gestores', 'initial_gestor_tiago_antonio'), initialManagerDoc);
+          }
+
+          const usersSnap = await getDocs(collection(db, 'usuarios_operacionais'));
+          if (!usersSnap.docs.some(d => String(d.data().rg || '') === defaultOperatorDoc.rg)) {
+            await setDoc(doc(db, 'usuarios_operacionais', defaultOperatorDoc.id), defaultOperatorDoc);
+          }
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      await seedSampleDiariosIfEmpty();
+    }
+
+    async function seedSampleDiariosIfEmpty() {
+      try {
+        const existing = storageMode === 'firebase' && db
+          ? (await getDocs(collection(db, 'diarios_bordo'))).docs
+          : await idbGetAll('diarios_bordo');
+
+        if (existing.length > 0) return;
+
+        const now = new Date();
+        const isoToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const yest = new Date(now.getTime() - 86400000);
+        const isoYest = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+
+        const samples = [
+          {
+            id: 'sample_siscamv_14502',
+            sistema: SYSTEM_NAME,
+            sistemaNomeCompleto: SYSTEM_FULL_NAME,
+            unidade: '20º Batalhão',
+            criadorSistema: CREATOR_SIGNATURE,
+            protocol: 'SISCAMV-20BPM-EXEMPLO-14502',
+            prefixo: '14502',
+            km: 84520,
+            dataHoraRegistro: `${isoToday.split('-').reverse().join('/')} às 08:10:00`,
+            dateISO: isoToday,
+            timestampMs: now.getTime() - 3600000,
+            policial: 'Sd. QP PM Silva',
+            rg: '123456789',
+            mechanical: {
+              pneuDianteiroEsquerdo: 'Conforme',
+              pneuDianteiroDireito: 'Conforme',
+              pneuTraseiroEsquerdo: 'Conforme',
+              pneuTraseiroDireito: 'Conforme',
+              estepe: 'Conforme',
+              oleo: 'Conforme',
+              arrefecimento: 'Conforme',
+              fluidoFreio: 'Conforme',
+              pastilhasFreio: 'Conforme'
+            },
+            lighting: { farolBaixo: 'Conforme', farolAlto: 'Conforme', piscas: 'Conforme', luzAuxiliar: 'Conforme', giroflex: 'Conforme' },
+            observacoes: 'Viatura do 20º Batalhão em perfeitas condições no SisCAMV.',
+            statusGeral: 'Conforme',
+            alteracoes: [],
+            avariaSolucionada: false,
+            arquivado: false,
+            totalFotos: TOTAL_PHOTOS
+          },
+          {
+            id: 'sample_siscamv_14810',
+            sistema: SYSTEM_NAME,
+            sistemaNomeCompleto: SYSTEM_FULL_NAME,
+            unidade: '20º Batalhão',
+            criadorSistema: CREATOR_SIGNATURE,
+            protocol: 'SISCAMV-20BPM-EXEMPLO-14810',
+            prefixo: '14810',
+            km: 102340,
+            dataHoraRegistro: `${isoYest.split('-').reverse().join('/')} às 19:25:15`,
+            dateISO: isoYest,
+            timestampMs: yest.getTime(),
+            policial: 'Cb. QP PM Souza',
+            rg: '987654321',
+            mechanical: {
+              pneuDianteiroEsquerdo: 'Conforme',
+              pneuDianteiroDireito: 'Conforme',
+              pneuTraseiroEsquerdo: 'Avaria',
+              pneuTraseiroDireito: 'Conforme',
+              estepe: 'Conforme',
+              oleo: 'Avaria',
+              arrefecimento: 'Conforme',
+              fluidoFreio: 'Conforme',
+              pastilhasFreio: 'Conforme'
+            },
+            lighting: { farolBaixo: 'Conforme', farolAlto: 'Conforme', piscas: 'Conforme', luzAuxiliar: 'Avaria', giroflex: 'Conforme' },
+            observacoes: 'Desgaste acentuado no pneu traseiro esquerdo, nível de óleo baixo e luz auxiliar com avaria.',
+            statusGeral: 'Avaria',
+            alteracoes: ['Pneu traseiro esquerdo: Avaria', 'Nível de óleo: Avaria', 'Luz auxiliar ligada: Avaria'],
+            avariaSolucionada: false,
+            arquivado: false,
+            totalFotos: TOTAL_PHOTOS
+          }
+        ];
+
+        for (const s of samples) {
+          if (storageMode === 'firebase' && db) {
+            await setDoc(doc(db, 'diarios_bordo', s.id), s);
+          } else {
+            await idbPut('diarios_bordo', s);
+          }
+        }
+      } catch (err) {
+        if (isPermissionError(err)) {
+          await fallbackToLocalStorageMode();
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    document.getElementById('manager-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userInput = document.getElementById('login-username');
+      const passInput = document.getElementById('login-password');
+      const rawUser = (userInput?.value || '').trim();
+      const userLower = rawUser.toLowerCase();
+      const digitsOnly = rawUser.replace(/\D/g, '');
+      const pass = passInput?.value || '';
+      const errBox = document.getElementById('login-error-alert');
+      errBox.classList.add('hidden');
+
+      await reloadAllData(false);
+      const passHash = await sha256Hex(pass);
+
+      let found = cachedManagers.find(
+        m => ((m.username || '').toLowerCase() === userLower || (digitsOnly && String(m.rg || '') === digitsOnly))
+          && m.passwordHash === passHash
+      );
+
+      if (!found && digitsOnly) {
+        const approvedMgrUser = cachedApprovedUsers.find(
+          u => String(u.rg || '') === digitsOnly && u.role === 'gestor' && u.passwordHash === passHash
+        );
+        if (approvedMgrUser) {
+          found = {
+            ...approvedMgrUser,
+            name: approvedMgrUser.fullName || approvedMgrUser.name || `RG ${approvedMgrUser.rg}`
+          };
+        }
+      }
+
+      if (found) {
+        if (found.status === 'inativo' || found.status === 'bloqueado') {
+          errBox.textContent = 'Este usuário encontra-se inativo.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        authenticatedManager = found;
+        document.getElementById('active-manager-label').textContent = `${found.rank || ''} ${found.name}`.trim();
+        document.getElementById('manager-login-card').classList.add('hidden');
+        document.getElementById('manager-dashboard').classList.remove('hidden');
+        document.getElementById('manager-login-form').reset();
+        updatePendingRequestBadges();
+        window.renderDiariosDashboard();
+        renderManagersList();
+        renderApprovedUsersList();
+        renderUserRequestsPanel();
+        toast(`Acesso autorizado ao Painel do Gestor (${SYSTEM_NAME}).`, 'success');
+      } else {
+        errBox.textContent = 'Usuário/RG ou senha inválidos (ou cadastro pendente de aprovação).';
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    window.logoutManager = () => {
+      authenticatedManager = null;
+      updatePendingRequestBadges();
+      document.getElementById('manager-dashboard').classList.add('hidden');
+      document.getElementById('manager-login-card').classList.remove('hidden');
+      toast('Sessão do gestor encerrada.', 'info');
+    };
+
+    window.switchManagerSubtab = (sub) => {
+      const divDiarios = document.getElementById('manager-subtab-diarios');
+      const divGestores = document.getElementById('manager-subtab-gestores');
+      const btnD = document.getElementById('subtab-diarios-btn');
+      const btnG = document.getElementById('subtab-gestores-btn');
+
+      if (sub === 'diarios') {
+        divDiarios.classList.remove('hidden');
+        divGestores.classList.add('hidden');
+        btnD.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition';
+        btnG.className = 'relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] flex items-center gap-1.5 transition';
+      } else {
+        divDiarios.classList.add('hidden');
+        divGestores.classList.remove('hidden');
+        btnG.className = 'relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition';
+        btnD.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] transition';
+        renderManagersList();
+        renderApprovedUsersList();
+        renderUserRequestsPanel();
+      }
+      updatePendingRequestBadges();
+    };
+
+    // ==================== SOLICITAÇÃO E APROVAÇÃO DE USUÁRIOS (RG COM DÍGITO) ====================
+    window.openUserRequestModal = () => {
+      document.getElementById('user-request-form').reset();
+      document.getElementById('user-request-error').classList.add('hidden');
+      document.getElementById('user-request-modal').classList.remove('hidden');
+    };
+
+    window.closeUserRequestModal = () => {
+      document.getElementById('user-request-modal').classList.add('hidden');
+    };
+
+    function updatePendingRequestBadges() {
+      const pendingCount = cachedRequests.filter(r => r.status === 'pendente').length;
+      const mgrBadge = document.getElementById('mgr-pending-badge');
+      const pill = document.getElementById('pending-requests-count-pill');
+
+      if (mgrBadge) {
+        if (authenticatedManager && pendingCount > 0) {
+          mgrBadge.textContent = String(pendingCount);
+          mgrBadge.classList.remove('hidden');
+        } else {
+          mgrBadge.classList.add('hidden');
+        }
+      }
+
+      if (pill) {
+        pill.textContent = `${pendingCount} pendente(s)`;
+      }
+    }
+
+    document.getElementById('user-request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('user-request-error');
+      errBox.classList.add('hidden');
+
+      const rgInput = document.getElementById('req-rg');
+      const rg = (rgInput.value || '').replace(/\D/g, '');
+      rgInput.value = rg;
+
+      const rank = document.getElementById('req-rank').value.trim();
+      const fullName = document.getElementById('req-fullname').value.trim();
+      const password = document.getElementById('req-password').value;
+      const passwordConfirm = document.getElementById('req-password-confirm').value;
+
+      if (rg.length < 2 || !/^\d+$/.test(rg)) {
+        errBox.textContent = 'O RG com dígito deve conter somente números.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (password.length < 6) {
+        errBox.textContent = 'A senha deve ter no mínimo 6 caracteres.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (password !== passwordConfirm) {
+        errBox.textContent = 'A confirmação de senha não confere.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      await reloadAllData(false);
+
+      const alreadyActive = cachedApprovedUsers.some(u => String(u.rg || '') === rg);
+      if (alreadyActive) {
+        errBox.textContent = 'Já existe um usuário ativo cadastrado com este RG.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const alreadyPending = cachedRequests.some(
+        r => String(r.rg || '') === rg && r.status === 'pendente'
+      );
+      if (alreadyPending) {
+        errBox.textContent = 'Já existe uma solicitação pendente para este RG aguardando aprovação do gestor.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const passwordHash = await sha256Hex(password);
+        const now = new Date();
+        const requestPayload = {
+          sistema: SYSTEM_NAME,
+          rg,
+          rank,
+          fullName,
+          passwordHash,
+          status: 'pendente',
+          requestedAt: formatDateTimeBR(now),
+          createdAtMs: now.getTime()
+        };
+
+        if (storageMode === 'firebase' && db) {
+          try {
+            await addDoc(collection(db, 'solicitacoes_gestores'), {
+              ...requestPayload,
+              createdAt: serverTimestamp()
+            });
+            window.closeUserRequestModal();
+            await reloadAllData(false);
+            toast('Solicitação enviada! Aguarde aprovação no Painel de Gestores.', 'success');
+            return;
+          } catch (err) {
+            if (isPermissionError(err)) {
+              await fallbackToLocalStorageMode();
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        await openLocalIndexedDB();
+        await idbPut('solicitacoes_gestores', {
+          id: `req_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          ...requestPayload
+        });
+        window.closeUserRequestModal();
+        await reloadAllData(false);
+        toast('Solicitação enviada! Aguarde aprovação no Painel de Gestores.', 'success');
+      } catch (err) {
+        console.error('Erro ao enviar solicitação:', err);
+        errBox.textContent = 'Não foi possível enviar a solicitação. Tente novamente.';
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    function renderUserRequestsPanel() {
+      const container = document.getElementById('requests-panel-container');
+      if (!container) return;
+
+      updatePendingRequestBadges();
+
+      if (!authenticatedManager) {
+        const pendingTotal = cachedRequests.filter(r => r.status === 'pendente').length;
+        container.innerHTML = `
+          <div class="rounded-xl bg-[#F2F3F5] border-l-4 border-[#E0A80B] border border-[#D5D6DA] p-4 space-y-1.5">
+            <p class="text-xs sm:text-sm font-extrabold text-[#1D1E22]">
+              Aprovação de cadastros no Painel de Gestores (${pendingTotal} pendente(s))
+            </p>
+            <p class="text-xs text-[#444549]">
+              Faça login no Painel do Gestor para analisar, aprovar ou rejeitar as solicitações de acesso ao <strong>${SYSTEM_NAME}</strong>.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (cachedRequests.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#5D5E60]">Nenhuma solicitação de cadastro de usuário registrada até o momento.</p>`;
+        return;
+      }
+
+      container.innerHTML = cachedRequests.map(req => {
+        const status = req.status || 'pendente';
+        const badgeStyle = status === 'pendente'
+          ? 'bg-[#FFE600] text-[#1D1E22] border-[#E0A80B]'
+          : (status === 'aprovada'
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              : 'bg-red-100 text-red-800 border-red-200');
+
+        const actionButtons = status === 'pendente'
+          ? `<div class="flex flex-wrap items-center gap-2 shrink-0">
+               <button type="button" onclick="window.approveUserRequest('${req.id}')"
+                 class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs transition">
+                 Aprovar Usuário
+               </button>
+               <button type="button" onclick="window.rejectUserRequest('${req.id}')"
+                 class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs transition">
+                 Rejeitar
+               </button>
+             </div>`
+          : `<button type="button" onclick="window.deleteUserRequest('${req.id}')"
+               class="px-3.5 py-1.5 rounded-xl bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#444549] font-bold text-xs border border-[#D5D6DA] transition shrink-0">
+               Remover Histórico
+             </button>`;
+
+        const reviewedInfo = req.reviewedAt
+          ? `<p class="text-[11px] text-[#5D5E60] mt-1">Avaliado por <strong>${escapeHtml(req.reviewedBy || 'Gestor')}</strong> em ${escapeHtml(req.reviewedAt)}</p>`
+          : '';
+
+        return `
+          <div class="rounded-xl p-4 bg-[#F2F3F5] border border-[#D5D6DA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-black text-[#1D1E22]">${escapeHtml(`${req.rank || ''} ${req.fullName || ''}`.trim())}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${badgeStyle}">${escapeHtml(status)}</span>
+              </div>
+              <p class="text-xs font-mono text-[#444549] mt-0.5">
+                Login (RG com dígito): <strong>${escapeHtml(req.rg)}</strong>
+              </p>
+              <p class="text-[11px] text-[#5D5E60] mt-0.5">Solicitado em: ${escapeHtml(req.requestedAt || '-')}</p>
+              ${reviewedInfo}
+            </div>
+            ${actionButtons}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.approveUserRequest = async (requestId) => {
+      if (!authenticatedManager) {
+        toast('Apenas gestores autenticados podem aprovar solicitações.', 'error');
+        return;
+      }
+
+      const reqItem = cachedRequests.find(r => r.id === requestId);
+      if (!reqItem) return;
+
+      const approverLabel = `${authenticatedManager.rank || ''} ${authenticatedManager.name || authenticatedManager.username || 'Gestor'}`.trim();
+      const reviewedAt = formatDateTimeBR(new Date());
+      const cleanRg = String(reqItem.rg || '').replace(/\D/g, '');
+
+      const newOperadorData = {
+        rg: cleanRg,
+        rank: reqItem.rank || '',
+        fullName: reqItem.fullName || `RG ${cleanRg}`,
+        passwordHash: reqItem.passwordHash,
+        status: 'ativo',
+        approvedBy: approverLabel,
+        approvedAt: reviewedAt
+      };
+
+      const updatedRequestData = {
+        ...reqItem,
+        status: 'aprovada',
+        reviewedBy: approverLabel,
+        reviewedAt
+      };
+
+      if (storageMode === 'firebase' && db) {
+        try {
+          const existingUser = cachedApprovedUsers.find(u => String(u.rg || '') === cleanRg);
+          if (existingUser) {
+            await updateDoc(doc(db, 'usuarios_operacionais', existingUser.id), newOperadorData);
+          } else {
+            await addDoc(collection(db, 'usuarios_operacionais'), newOperadorData);
+          }
+          await updateDoc(doc(db, 'solicitacoes_gestores', requestId), {
+            status: 'aprovada',
+            reviewedBy: approverLabel,
+            reviewedAt
+          });
+          await reloadAllData(false);
+          toast(`Usuário RG ${cleanRg} aprovado e liberado no ${SYSTEM_NAME}!`, 'success');
+          return;
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      await openLocalIndexedDB();
+      const existingLocalUser = cachedApprovedUsers.find(u => String(u.rg || '') === cleanRg);
+      await idbPut('usuarios_operacionais', {
+        id: existingLocalUser ? existingLocalUser.id : `op_${Date.now()}`,
+        ...newOperadorData
+      });
+      await idbPut('solicitacoes_gestores', updatedRequestData);
+      await reloadAllData(false);
+      toast(`Usuário RG ${cleanRg} aprovado e liberado no ${SYSTEM_NAME}!`, 'success');
+    };
+
+    window.rejectUserRequest = async (requestId) => {
+      if (!authenticatedManager) {
+        toast('Apenas gestores autenticados podem rejeitar solicitações.', 'error');
+        return;
+      }
+
+      const reqItem = cachedRequests.find(r => r.id === requestId);
+      if (!reqItem) return;
+
+      const approverLabel = `${authenticatedManager.rank || ''} ${authenticatedManager.name || authenticatedManager.username || 'Gestor'}`.trim();
+      const reviewedAt = formatDateTimeBR(new Date());
+      const updatedRequestData = {
+        ...reqItem,
+        status: 'rejeitada',
+        reviewedBy: approverLabel,
+        reviewedAt
+      };
+
+      if (storageMode === 'firebase' && db) {
+        try {
+          await updateDoc(doc(db, 'solicitacoes_gestores', requestId), {
+            status: 'rejeitada',
+            reviewedBy: approverLabel,
+            reviewedAt
+          });
+          await reloadAllData(false);
+          toast(`Solicitação do RG ${reqItem.rg} rejeitada.`, 'info');
+          return;
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      await openLocalIndexedDB();
+      await idbPut('solicitacoes_gestores', updatedRequestData);
+      await reloadAllData(false);
+      toast(`Solicitação do RG ${reqItem.rg} rejeitada.`, 'info');
+    };
+
+    window.deleteUserRequest = async (requestId) => {
+      if (!authenticatedManager) {
+        toast('Apenas gestores autenticados podem gerenciar solicitações.', 'error');
+        return;
+      }
+
+      if (storageMode === 'firebase' && db) {
+        try {
+          await deleteDoc(doc(db, 'solicitacoes_gestores', requestId));
+          await reloadAllData(false);
+          toast('Registro de solicitação removido.', 'info');
+          return;
+        } catch (err) {
+          if (isPermissionError(err)) {
+            await fallbackToLocalStorageMode();
+          } else {
+            throw err;
+          }
+        }
+      }
+
+      await openLocalIndexedDB();
+      await idbDelete('solicitacoes_gestores', requestId);
+      await reloadAllData(false);
+      toast('Registro de solicitação removido.', 'info');
+    };
+
+    function renderApprovedUsersList() {
+      const container = document.getElementById('approved-users-container');
+      if (!container) return;
+
+      if (cachedApprovedUsers.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#5D5E60]">Nenhum usuário operacional aprovado até o momento.</p>`;
+        return;
+      }
+
+      container.innerHTML = cachedApprovedUsers.map(u => `
+        <div class="flex items-center justify-between p-3.5 rounded-xl ${u.isDefault ? 'bg-[#F2F3F5]' : 'bg-white'} border border-[#D5D6DA]">
+          <div>
+            <p class="text-sm font-extrabold text-[#1D1E22]">${escapeHtml(`${u.rank || ''} ${u.fullName || ''}`.trim())}</p>
+            <p class="text-xs font-mono text-[#5D5E60]">RG (Login): <strong>${escapeHtml(u.rg)}</strong></p>
+          </div>
+          ${u.isDefault
+            ? `<span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#FFE600]">Padrão</span>`
+            : `<button type="button" onclick="window.removeApprovedUser('${u.id}')"
+                 class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition">
+                 Revogar Acesso
+               </button>`}
+        </div>
+      `).join('');
+    }
+
+    window.removeApprovedUser = async (id) => {
+      try {
+        if (storageMode === 'firebase' && db) {
+          try {
+            await deleteDoc(doc(db, 'usuarios_operacionais', id));
+            await reloadAllData(false);
+            toast('Acesso do usuário revogado.', 'info');
+            return;
+          } catch (err) {
+            if (isPermissionError(err)) {
+              await fallbackToLocalStorageMode();
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        await openLocalIndexedDB();
+        await idbDelete('usuarios_operacionais', id);
+        await reloadAllData(false);
+        toast('Acesso do usuário revogado.', 'info');
+      } catch (err) {
+        console.error('Erro ao revogar usuário:', err);
+        toast('Não foi possível revogar o usuário.', 'error');
+      }
+    };
+
+    // ==================== PAINEL DO GESTOR: KPIs, FILTROS E VISUALIZAÇÃO ====================
+    window.setArchiveScope = (scope) => {
+      archiveScope = scope === 'archived' ? 'archived' : 'active';
+      const btnAct = document.getElementById('archive-view-active-btn');
+      const btnArch = document.getElementById('archive-view-archived-btn');
+
+      if (archiveScope === 'active') {
+        btnAct.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition';
+        btnArch.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#444549] hover:text-[#1D1E22] transition';
+      } else {
+        btnArch.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition';
+        btnAct.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#444549] hover:text-[#1D1E22] transition';
+      }
+      window.renderDiariosDashboard();
+    };
+
+    window.setOrganizationMode = (mode) => {
+      organizationMode = mode;
+      const btnDate = document.getElementById('org-date-btn');
+      const btnPref = document.getElementById('org-prefix-btn');
+      if (mode === 'date') {
+        btnDate.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition';
+        btnPref.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#444549] hover:text-[#1D1E22] transition';
+      } else {
+        btnPref.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-[#1D1E22] text-[#FFE600] shadow transition';
+        btnDate.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#444549] hover:text-[#1D1E22] transition';
+      }
+      window.renderDiariosDashboard();
+    };
+
+    function getScopePool() {
+      return archiveScope === 'archived' ? cachedArchivedDiarios : cachedDiarios;
+    }
+
+    function getFilteredRecords() {
+      const fPrefix = document.getElementById('flt-prefixo').value.trim();
+      const fIni = document.getElementById('flt-data-ini').value;
+      const fFim = document.getElementById('flt-data-fim').value;
+      const fStatus = document.getElementById('flt-status').value;
+
+      return getScopePool().filter(d => {
+        if (fPrefix && !String(d.prefixo || '').includes(fPrefix)) return false;
+        if (fIni && (d.dateISO || '') < fIni) return false;
+        if (fFim && (d.dateISO || '') > fFim) return false;
+
+        if (fStatus === 'Conforme') {
+          if (isRecordAvaria(d)) return false;
+        } else if (fStatus === 'Avaria') {
+          if (!isRecordAvaria(d) || d.avariaSolucionada) return false;
+        } else if (fStatus === 'Solucionada') {
+          if (!isRecordAvaria(d) || !d.avariaSolucionada) return false;
+        }
+        return true;
+      }).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+    }
+
+    window.renderDiariosDashboard = () => {
+      if (!authenticatedManager) return;
+
+      const countActEl = document.getElementById('count-active-records');
+      const countArchEl = document.getElementById('count-archived-records');
+      if (countActEl) countActEl.textContent = String(cachedDiarios.length);
+      if (countArchEl) countArchEl.textContent = String(cachedArchivedDiarios.length);
+
+      const pool = getScopePool();
+      const total = pool.length;
+      const conformes = pool.filter(d => !isRecordAvaria(d)).length;
+      const alteracoes = pool.filter(d => isRecordAvaria(d)).length;
+      const viaturasDistintas = new Set(pool.map(d => String(d.prefixo || '').trim()).filter(Boolean)).size;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-conforme').textContent = conformes;
+      document.getElementById('kpi-alteracao').textContent = alteracoes;
+      document.getElementById('kpi-viaturas').textContent = viaturasDistintas;
+
+      const filtered = getFilteredRecords();
+      document.getElementById('flt-count-label').textContent = `${filtered.length} registro(s)`;
+
+      const container = document.getElementById('diarios-results-container');
+      if (filtered.length === 0) {
+        const emptyMsg = archiveScope === 'archived'
+          ? 'Nenhum registro arquivado encontrado para os filtros selecionados.'
+          : `Nenhum registro ativo encontrado no ${SYSTEM_NAME} para os filtros selecionados.`;
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-10 text-center border border-[#D5D6DA]">
+            <p class="text-[#5D5E60] font-bold">${emptyMsg}</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (organizationMode === 'date') {
+        container.innerHTML = filtered.map(d => renderDiarioItemCard(d, archiveScope === 'archived')).join('');
+      } else {
+        const byPrefix = {};
+        filtered.forEach(d => {
+          const p = String(d.prefixo || '00000');
+          if (!byPrefix[p]) byPrefix[p] = [];
+          byPrefix[p].push(d);
+        });
+
+        const sortedPrefixes = Object.keys(byPrefix).sort((a, b) => Number(a) - Number(b));
+        container.innerHTML = sortedPrefixes.map(prefix => `
+          <details open class="bg-white rounded-2xl border border-[#D5D6DA] shadow-sm overflow-hidden group">
+            <summary class="bg-[#444549] text-white px-4 sm:px-5 py-3.5 flex items-center justify-between cursor-pointer list-none border-b-2 border-[#E0A80B]">
+              <div class="flex items-center gap-3">
+                <span class="px-3 py-1 rounded-lg bg-[#FFE600] text-[#1D1E22] font-black text-xs sm:text-sm">
+                  VTR ${escapeHtml(prefix)}
+                </span>
+                <span class="text-xs sm:text-sm font-bold text-[#E8E9EC]">
+                  ${SYSTEM_NAME} • 20º Batalhão • Histórico da Viatura
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-[#FFE600]">
+                  ${byPrefix[prefix].length} registro(s)
+                </span>
+                <svg class="w-4 h-4 text-[#FFE600] transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            </summary>
+            <div class="p-3 sm:p-4 space-y-3 bg-[#F2F3F5]">
+              ${byPrefix[prefix].map(d => renderDiarioItemCard(d, archiveScope === 'archived')).join('')}
+            </div>
+          </details>
+        `).join('');
+      }
+    };
+
+    function renderDiarioItemCard(d, isArchived = false) {
+      const hasAvaria = isRecordAvaria(d);
+      const isSolved = hasAvaria && Boolean(d.avariaSolucionada);
+      const isPendingScience = hasAvaria && !isSolved && !d.cienciaGestor;
+
+      const borderClass = !hasAvaria
+        ? 'border-l-emerald-600'
+        : (isSolved
+            ? 'border-l-emerald-600'
+            : (isPendingScience ? 'border-l-red-600 ring-2 ring-red-500/40 bg-red-50/30' : 'border-l-amber-600'));
+
+      const badgeClass = !hasAvaria
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : (isSolved
+            ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+            : 'bg-red-100 text-red-800 border-red-200');
+
+      const badgeText = !hasAvaria ? 'Conforme' : (isSolved ? 'Avaria Solucionada' : 'Avaria');
+
+      const scienceBadge = (hasAvaria && !isSolved)
+        ? (d.cienciaGestor
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA]">Ciente: ${escapeHtml(d.cienciaGestorPor || 'Gestor')}</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white animate-pulse">Sinalização Pendente</span>`)
+        : '';
+
+      const archivedBadge = isArchived
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#1D1E22] text-[#FFE600]">Arquivado</span>`
+        : '';
+
+      const alertChips = (hasAvaria && Array.isArray(d.alteracoes) && d.alteracoes.length > 0)
+        ? `<div class="flex flex-wrap gap-1.5 mt-2.5">
+             ${d.alteracoes.map(a => `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isSolved ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">${escapeHtml(a)}</span>`).join('')}
+           </div>`
+        : '';
+
+      const solvedBox = isSolved
+        ? `<div class="mt-2.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-950">
+             <span class="font-extrabold">Solucionada por ${escapeHtml(d.avariaSolucionadaPor || 'Gestor')}</span> em <strong>${escapeHtml(d.avariaSolucionadaEm || '-')}</strong>
+             ${d.avariaSolucaoNota ? `<p class="mt-0.5 text-[#1D1E22]">Providência: ${escapeHtml(d.avariaSolucaoNota)}</p>` : ''}
+           </div>`
+        : '';
+
+      const ackBtn = isPendingScience
+        ? `<button type="button" onclick="window.acknowledgeAvaria('${d.id}')"
+             class="px-3 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs shrink-0 transition">
+             Dar Ciência
+           </button>`
+        : '';
+
+      const solveBtn = (hasAvaria && !isSolved)
+        ? `<button type="button" onclick="window.openSolveAvariaModal('${d.id}')"
+             class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shrink-0 transition">
+             Solucionar Avaria
+           </button>`
+        : '';
+
+      const archiveActionBtn = isArchived
+        ? `<button type="button" onclick="window.unarchiveDiarioRecord('${d.id}')"
+             class="px-3 py-2 rounded-xl bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] font-extrabold text-xs shrink-0 transition">
+             Desarquivar
+           </button>`
+        : `<button type="button" onclick="window.archiveDiarioRecord('${d.id}')"
+             class="px-3 py-2 rounded-xl bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#1D1E22] border border-[#D5D6DA] font-extrabold text-xs shrink-0 transition">
+             Arquivar
+           </button>`;
+
+      return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D5D6DA] border-l-4 ${borderClass} hover:shadow-md transition">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-12 rounded-xl bg-[#1D1E22] text-[#FFE600] font-black text-xs sm:text-sm flex items-center justify-center shrink-0">
+                ${escapeHtml(d.prefixo)}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="font-black text-[#1D1E22] text-sm sm:text-base">
+                    Prefixo ${escapeHtml(d.prefixo)}
+                  </h4>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeClass}">
+                    ${badgeText}
+                  </span>
+                  ${scienceBadge}
+                  ${archivedBadge}
+                  <span class="text-[11px] font-mono text-[#5D5E60]">${escapeHtml(d.protocol || '')}</span>
+                </div>
+                <p class="text-xs text-[#444549] font-semibold mt-0.5">
+                  Data/Hora: <strong>${escapeHtml(d.dataHoraRegistro || '-')}</strong> • KM: <strong>${Number(d.km || 0).toLocaleString('pt-BR')}</strong>
+                </p>
+                <p class="text-xs text-[#5D5E60] mt-0.5">
+                  Militar: <strong>${escapeHtml(d.policial)}</strong> (RG: ${escapeHtml(d.rg)})
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${ackBtn}
+              ${solveBtn}
+              ${archiveActionBtn}
+              <button type="button" onclick="window.inspectDiarioModal('${d.id}')"
+                class="px-4 py-2 rounded-xl bg-[#1D1E22] hover:bg-[#444549] text-white font-extrabold text-xs flex items-center justify-center gap-2 shrink-0 transition">
+                <svg class="w-4 h-4 text-[#FFE600]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                Abrir / ${TOTAL_PHOTOS} Fotos
+              </button>
+            </div>
+          </div>
+          ${alertChips}
+          ${solvedBox}
+        </div>
+      `;
+    }
+
+    window.clearManagerFilters = () => {
+      document.getElementById('flt-prefixo').value = '';
+      document.getElementById('flt-data-ini').value = '';
+      document.getElementById('flt-data-fim').value = '';
+      document.getElementById('flt-status').value = 'all';
+      window.renderDiariosDashboard();
+    };
+
+    window.exportFilteredCSV = () => {
+      const rowsData = getFilteredRecords();
+      if (rowsData.length === 0) {
+        toast('Não há registros para exportar.', 'info');
+        return;
+      }
+
+      const headers = [
+        'Sistema', 'Unidade', 'Criador do Sistema', 'Acervo', 'Protocolo', 'Data e Hora', 'Prefixo Viatura', 'KM',
+        'Posto/Graduacao e Nome', 'RG', 'Status', 'Avaria Solucionada', 'Solucionada Por', 'Solucionada Em', 'Providencia Solucao',
+        'Ciencia do Gestor', 'Responsavel Ciencia',
+        'Pneu dianteiro esquerdo', 'Pneu dianteiro direito', 'Pneu traseiro esquerdo', 'Pneu traseiro direito', 'Estepe',
+        'Nivel de oleo', 'Liquido de arrefecimento', 'Fluido de freio', 'Pastilhas de freio',
+        'Farol baixo ligado', 'Farol alto ligado', 'Pisca ligado', 'Luz auxiliar ligada', 'Giroflex ligado',
+        'Avarias', 'Observacoes'
+      ];
+
+      const lines = rowsData.map(d => [
+        d.sistema || SYSTEM_NAME,
+        d.unidade || '20º Batalhão',
+        d.criadorSistema || CREATOR_SIGNATURE,
+        archiveScope === 'archived' ? 'Arquivado' : 'Ativo',
+        d.protocol || '',
+        d.dataHoraRegistro || '',
+        d.prefixo || '',
+        d.km || 0,
+        d.policial || '',
+        d.rg || '',
+        d.statusGeral || '',
+        isRecordAvaria(d) ? (d.avariaSolucionada ? 'Sim' : 'Nao') : 'N/A',
+        d.avariaSolucionadaPor || '',
+        d.avariaSolucionadaEm || '',
+        (d.avariaSolucaoNota || '').replace(/[\r\n]+/g, ' '),
+        !isRecordAvaria(d) ? 'N/A' : (d.cienciaGestor ? `Ciente (${d.cienciaGestorEm || ''})` : 'Pendente'),
+        d.cienciaGestorPor || '',
+        d.mechanical?.pneuDianteiroEsquerdo || '',
+        d.mechanical?.pneuDianteiroDireito || '',
+        d.mechanical?.pneuTraseiroEsquerdo || '',
+        d.mechanical?.pneuTraseiroDireito || '',
+        d.mechanical?.estepe || '',
+        d.mechanical?.oleo || '',
+        d.mechanical?.arrefecimento || '',
+        d.mechanical?.fluidoFreio || '',
+        d.mechanical?.pastilhasFreio || '',
+        d.lighting?.farolBaixo || '',
+        d.lighting?.farolAlto || '',
+        d.lighting?.piscas || '',
+        d.lighting?.luzAuxiliar || '',
+        d.lighting?.giroflex || '',
+        (d.alteracoes || []).join(' | '),
+        (d.observacoes || '').replace(/[\r\n]+/g, ' ')
+      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...lines].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `SisCAMV_20BPM_PMPR_${archiveScope}_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast(`Exportado(s) ${rowsData.length} registro(s) do ${SYSTEM_NAME} em CSV!`, 'success');
+    };
+
+    // ==================== MODAL DETALHADO (13 FOTOS) ====================
+    window.inspectDiarioModal = async (diarioId) => {
+      const found = findRecordById(diarioId);
+      if (!found) return;
+      const d = found.record;
+      const hasAvaria = isRecordAvaria(d);
+      const isSolved = hasAvaria && Boolean(d.avariaSolucionada);
+
+      document.getElementById('detail-modal-header').textContent = `${SYSTEM_NAME} • 20º Batalhão • Prefixo ${d.prefixo} — ${d.protocol || ''}`;
+
+      const badgeFor = (val) => val === 'Conforme'
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : 'bg-red-100 text-red-800 border-red-200';
+
+      document.getElementById('print-area').innerHTML = `
+        <div class="border-b-4 border-[#E0A80B] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-black uppercase tracking-widest text-[#5D5E60]">${SYSTEM_FULL_NAME} • 20º Batalhão • PMPR</p>
+            <h2 class="text-lg sm:text-xl font-black text-[#1D1E22]">Relatório de Avarias e Manutenções de Viatura</h2>
+            <p class="text-xs text-[#444549] mt-0.5">
+              Protocolo: <strong>${escapeHtml(d.protocol || d.id)}</strong> • Data/Hora: <strong>${escapeHtml(d.dataHoraRegistro || '-')}</strong>
+            </p>
+            <p class="text-[11px] font-bold text-[#5D5E60] mt-0.5">
+              Criador do Sistema: <strong>${escapeHtml(d.criadorSistema || CREATOR_SIGNATURE)}</strong>
+            </p>
+          </div>
+          <span class="px-3.5 py-1.5 rounded-xl bg-[#1D1E22] text-[#FFE600] font-black text-sm sm:text-base self-start sm:self-center">
+            VTR ${escapeHtml(d.prefixo)}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F2F3F5] p-4 rounded-xl border border-[#D5D6DA] text-xs sm:text-sm">
+          <div><span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">Prefixo</span><strong>${escapeHtml(d.prefixo)}</strong></div>
+          <div><span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">Quilometragem</span><strong>${Number(d.km || 0).toLocaleString('pt-BR')} KM</strong></div>
+          <div class="col-span-2"><span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">Data e Hora Automáticos</span><strong>${escapeHtml(d.dataHoraRegistro || '-')}</strong></div>
+          <div class="col-span-2"><span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">Posto / Graduação e Nome</span><strong>${escapeHtml(d.policial)}</strong></div>
+          <div><span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">RG com Dígito</span><strong>${escapeHtml(d.rg)}</strong></div>
+          <div><span class="block text-[10px] font-extrabold uppercase text-[#5D5E60]">Status</span><strong>${hasAvaria ? (isSolved ? 'Avaria Solucionada' : 'Avaria') : 'Conforme'}</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 print-avoid-break">
+          <div class="border border-[#D5D6DA] rounded-xl p-4">
+            <h4 class="text-xs font-extrabold uppercase text-[#1D1E22] mb-3">Pneus, Estepe, Fluidos e Pastilhas</h4>
+            <div class="space-y-2 text-sm">
+              ${MECHANICAL_ITEMS.map(m => {
+                const val = d.mechanical?.[m.key] || '-';
+                return `<div class="flex items-center justify-between py-1 border-b border-[#F2F3F5] last:border-0">
+                  <span class="font-semibold text-[#444549]">${m.label}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeFor(val)}">${escapeHtml(val)}</span>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="border border-[#D5D6DA] rounded-xl p-4">
+            <h4 class="text-xs font-extrabold uppercase text-[#1D1E22] mb-3">Iluminação e Sinalização</h4>
+            <div class="space-y-2 text-sm">
+              ${LIGHTING_ITEMS.map(l => {
+                const val = d.lighting?.[l.key] || '-';
+                return `<div class="flex items-center justify-between py-1 border-b border-[#F2F3F5] last:border-0">
+                  <span class="font-semibold text-[#444549]">${l.label}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${badgeFor(val)}">${escapeHtml(val)}</span>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        ${d.observacoes ? `
+          <div class="bg-[#F2F3F5] border-l-4 border-[#E0A80B] border border-[#D5D6DA] rounded-xl p-4 print-avoid-break">
+            <h4 class="text-xs font-extrabold uppercase text-[#1D1E22] mb-1">Observações / Alterações Constatadas</h4>
+            <p class="text-sm text-[#444549] whitespace-pre-line">${escapeHtml(d.observacoes)}</p>
+          </div>
+        ` : ''}
+
+        ${hasAvaria ? `
+          <div class="rounded-xl border-2 ${isSolved ? 'border-emerald-600 bg-emerald-50' : (d.cienciaGestor ? 'border-[#D5D6DA] bg-[#F2F3F5]' : 'border-red-600 bg-red-50')} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print-avoid-break">
+            <div class="space-y-1">
+              <h4 class="text-xs font-black uppercase ${isSolved ? 'text-emerald-900' : (d.cienciaGestor ? 'text-[#1D1E22]' : 'text-red-800')}">
+                ${isSolved ? 'Avaria Solucionada' : 'Sinalização de Avaria / Ciência do Gestor'}
+              </h4>
+              <p class="text-xs font-semibold text-[#444549]">
+                ${d.cienciaGestor
+                  ? `Ciência registrada por <strong>${escapeHtml(d.cienciaGestorPor || 'Gestor')}</strong> em <strong>${escapeHtml(d.cienciaGestorEm || '-')}</strong>.`
+                  : 'Registro com avaria pendente de confirmação de ciência pelo gestor.'}
+              </p>
+              ${isSolved ? `
+                <p class="text-xs font-bold text-emerald-900">
+                  Solucionada por <strong>${escapeHtml(d.avariaSolucionadaPor || 'Gestor')}</strong> em <strong>${escapeHtml(d.avariaSolucionadaEm || '-')}</strong> — ${escapeHtml(d.avariaSolucaoNota || '')}
+                </p>
+              ` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+              ${!d.cienciaGestor && !isSolved ? `
+                <button type="button" onclick="window.acknowledgeAvaria('${d.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs transition">
+                  Registrar Ciência Agora
+                </button>
+              ` : ''}
+              ${!isSolved ? `
+                <button type="button" onclick="window.openSolveAvariaModal('${d.id}')"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs transition">
+                  Solucionar Avaria
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="print-avoid-break">
+          <h4 class="text-xs font-extrabold uppercase text-[#1D1E22] mb-3">Fotos ao Vivo da Inspeção (${TOTAL_PHOTOS} Capturas)</h4>
+          <div id="detail-photos-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="col-span-full py-8 text-center text-sm font-bold text-[#5D5E60]">
+              Carregando as ${TOTAL_PHOTOS} fotos...
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+
+      try {
+        const photos = await loadPhotosForDiario(diarioId);
+        const grid = document.getElementById('detail-photos-container');
+        if (!grid) return;
+
+        grid.innerHTML = ALL_PHOTO_SLOTS.map(slot => {
+          const item = photos[slot.index];
+          const src = item?.dataUrl || '';
+          return `
+            <div class="border border-[#D5D6DA] rounded-xl overflow-hidden bg-[#F2F3F5] print-avoid-break">
+              <div class="px-2.5 py-2 bg-[#E8E9EC] border-b border-[#D5D6DA]">
+                <span class="block text-[11px] font-extrabold text-[#1D1E22] truncate" title="${slot.label}">${slot.label}</span>
+              </div>
+              ${src
+                ? `<img src="${src}" alt="${slot.label}" onclick="window.openUrlZoom('${src}', '${slot.label}')"
+                     class="w-full h-40 object-cover cursor-zoom-in hover:opacity-95 transition" />`
+                : `<div class="h-40 flex items-center justify-center text-xs text-[#5D5E60]">Foto não anexada neste exemplo</div>`}
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Erro ao carregar fotos:', err);
+        const grid = document.getElementById('detail-photos-container');
+        if (grid) {
+          grid.innerHTML = `<div class="col-span-full py-6 text-center text-sm font-bold text-red-600">Erro ao carregar fotos.</div>`;
+        }
+      }
+    };
+
+    window.closeDetailModal = () => {
+      document.getElementById('detail-modal').classList.add('hidden');
+    };
+
+    // ==================== GERENCIAR GESTORES ====================
+    function renderManagersList() {
+      const container = document.getElementById('managers-list-container');
+      if (!container) return;
+
+      if (cachedManagers.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#5D5E60]">Nenhum gestor cadastrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = cachedManagers.map(m => `
+        <div class="flex items-center justify-between p-3.5 rounded-xl ${m.isDefault ? 'bg-[#F2F3F5]' : 'bg-white'} border border-[#D5D6DA]">
+          <div>
+            <p class="text-sm font-extrabold text-[#1D1E22]">${escapeHtml(`${m.rank || ''} ${m.name}`.trim())}</p>
+            <p class="text-xs font-mono text-[#5D5E60]">Usuário: ${escapeHtml(m.username)}</p>
+          </div>
+          ${m.isDefault
+            ? `<span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#1D1E22] text-[#FFE600]">Padrão</span>`
+            : `<button type="button" onclick="window.removeSecondaryManager('${m.id}')"
+                 class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition">
+                 Excluir
+               </button>`}
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('create-manager-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rank = document.getElementById('mgr-rank').value.trim();
+      const name = document.getElementById('mgr-name').value.trim();
+      const username = document.getElementById('mgr-user').value.trim().toLowerCase();
+      const password = document.getElementById('mgr-pass').value;
+
+      if (cachedManagers.some(m => (m.username || '').toLowerCase() === username)) {
+        toast('Este usuário já está cadastrado.', 'error');
+        return;
+      }
+
+      try {
+        const passwordHash = await sha256Hex(password);
+        const newMgr = {
+          rank,
+          name,
+          username,
+          passwordHash,
+          isDefault: false
+        };
+
+        if (storageMode === 'firebase' && db) {
+          try {
+            await addDoc(collection(db, 'gestores'), newMgr);
+            document.getElementById('create-manager-form').reset();
+            await reloadAllData(false);
+            toast('Novo gestor cadastrado com sucesso!', 'success');
+            return;
+          } catch (err) {
+            if (isPermissionError(err)) {
+              await fallbackToLocalStorageMode();
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        await openLocalIndexedDB();
+        await idbPut('gestores', { id: `mgr_${Date.now()}`, ...newMgr });
+
+        document.getElementById('create-manager-form').reset();
+        await reloadAllData(false);
+        toast('Novo gestor cadastrado com sucesso!', 'success');
+      } catch (err) {
+        console.error('Erro ao criar gestor:', err);
+        toast('Erro ao cadastrar novo gestor.', 'error');
+      }
+    });
+
+    window.removeSecondaryManager = async (id) => {
+      try {
+        if (storageMode === 'firebase' && db) {
+          try {
+            await deleteDoc(doc(db, 'gestores', id));
+            await reloadAllData(false);
+            toast('Gestor excluído.', 'info');
+            return;
+          } catch (err) {
+            if (isPermissionError(err)) {
+              await fallbackToLocalStorageMode();
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        await openLocalIndexedDB();
+        await idbDelete('gestores', id);
+        await reloadAllData(false);
+        toast('Gestor excluído.', 'info');
+      } catch (err) {
+        console.error('Erro ao excluir gestor:', err);
+        toast('Não foi possível excluir o gestor.', 'error');
+      }
+    };
+
+    // ==================== UTILITÁRIOS ====================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toast(message, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const styles = {
+        success: 'bg-[#1D1E22] text-white border-[#FFE600]',
+        error: 'bg-red-700 text-white border-red-300',
+        info: 'bg-[#444549] text-white border-[#E0A80B]'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-l-4 text-xs sm:text-sm font-extrabold animate-slide-up max-w-md ${styles[type] || styles.info}`;
+      el.textContent = message;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3800);
+    }
+
+    // ==================== INICIALIZAÇÃO DO SISTEMA ====================
+    window.addEventListener('unhandledrejection', (event) => {
+      console.error('Rejeição não tratada capturada:', event.reason);
+      event.preventDefault();
+    });
+
+    async function probeFirestoreAccess(firestoreInstance) {
+      try {
+        await getDocs(collection(firestoreInstance, 'gestores'));
+        await getDocs(collection(firestoreInstance, 'usuarios_operacionais'));
+        return true;
+      } catch (err) {
+        if (isPermissionError(err)) {
+          return false;
+        }
+        throw err;
+      }
+    }
+
+    async function bootstrapApp() {
+      startLiveClock();
+      buildFormUI();
+      syncOperadorGateUI();
+
+      const badge = document.getElementById('connection-badge');
+
+      if (activeConfig) {
+        try {
+          const app = initializeApp(activeConfig);
+          const candidateDb = getFirestore(app);
+          const candidateAuth = getAuth(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(candidateAuth, __initial_auth_token);
+          } else {
+            await signInAnonymously(candidateAuth);
+          }
+
+          const hasAccess = await probeFirestoreAccess(candidateDb);
+          if (hasAccess) {
+            db = candidateDb;
+            auth = candidateAuth;
+            storageMode = 'firebase';
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#FFE600]"></span> Firebase Conectado`;
+          } else {
+            storageMode = 'local';
+          }
+        } catch (err) {
+          console.warn('Falha ao conectar/autenticar no Firebase, usando IndexedDB local:', err);
+          storageMode = 'local';
+        }
+      }
+
+      if (storageMode === 'local') {
+        idb = await openLocalIndexedDB();
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#FFE600]"></span> IndexedDB Local`;
+      }
+
+      try {
+        await ensureDefaultManager();
+        await reloadAllData(false);
+      } catch (err) {
+        console.warn('Erro na inicialização dos dados, alternando para IndexedDB local:', err);
+        await fallbackToLocalStorageMode();
+        await ensureDefaultManager();
+        await reloadAllData(false);
+      }
+    }
+
+    bootstrapApp();
+  </script>
+</body>
+</html>
